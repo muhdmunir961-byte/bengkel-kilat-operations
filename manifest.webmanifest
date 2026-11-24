@@ -1,0 +1,33 @@
+{
+  "name": "Bengkel Kilat — Body & Paint",
+  "short_name": "Bengkel Kilat",
+  "description": "Job card digital, kehadiran staf, invois dan maklum balas pelanggan untuk bengkel body & paint.",
+  "lang": "ms",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0C0E11",
+  "theme_color": "#0C0E11",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Job Card", "url": "./index.html#/kerja" },
+    { "name": "Kehadiran", "url": "./index.html#/kehadiran" },
+    { "name": "Invois", "url": "./index.html#/invois" }
+  ]
+}

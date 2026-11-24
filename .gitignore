@@ -1,0 +1,15 @@
+# Local preview/runtime files
+*.log
+*.pid
+.deploy-tools/
+.bengkel-manifest*
+
+# Secrets and local config
+.env
+.env.*
+wrangler.toml
+
+# OS/editor files
+.DS_Store
+.vscode/
+.idea/

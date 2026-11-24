@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ms" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bengkel Kilat — Job Card, Invois & Kehadiran</title>
+<meta name="description" content="Sistem operasi bengkel body &amp; paint: job card digital, kehadiran staf, invois, maklum balas pelanggan dan papan pemuka pemilik.">
+<meta name="theme-color" content="#0C0E11">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bengkel Kilat">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar" id="topbar"></header>
+  <main class="view" id="view" tabindex="-1"></main>
+  <nav class="tabbar" id="tabbar" aria-label="Navigasi utama"></nav>
+</div>
+
+<div class="sheet-root" id="sheet-root"></div>
+<div class="toast-root" id="toast-root" role="status" aria-live="polite"></div>
+<div class="print-layer" id="print-layer" aria-hidden="true"></div>
+
+<noscript>
+  <div style="padding:24px;font-family:system-ui">
+    Aplikasi ini memerlukan JavaScript. Sila hidupkan JavaScript pada pelayar anda.
+  </div>
+</noscript>
+
+<script src="js/store.js"></script>
+<script src="js/photos.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
