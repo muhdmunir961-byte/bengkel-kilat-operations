@@ -1,3 +1,6 @@
+# Attached source material is kept outside the public repo
+.attachments/
+
 # Local preview/runtime files
 *.log
 *.pid
