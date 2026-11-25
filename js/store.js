@@ -6,6 +6,7 @@
   'use strict';
 
   const KEY = 'bengkel-kilat:v1';
+  const SETTINGS_VERSION = 2;
   const STAGES = [
     { id: 'terima', label: 'Terima Kereta', short: 'Terima', desc: 'Kunci diterima, bodi diperiksa, anggaran awal' },
     { id: 'periksa', label: 'Periksa & Anggaran', short: 'Periksa', desc: 'Buka panel, senarai kerosakan, kelulusan insurans' },
@@ -259,6 +260,7 @@
     // today's open shift for the "me" technician
     return {
       version: 1,
+      settingsVersion: SETTINGS_VERSION,
       createdAt: new Date().toISOString(),
       workshop: {
         name: 'Bengkel Kilat',
@@ -277,7 +279,7 @@
       feedback,
       photos,
       session: { staffId: 'st_owner', role: 'owner', customerJobId: jobs[4].id },
-      settings: { theme: 'auto', notifications: true, sstEnabled: true }
+      settings: { theme: 'light', notifications: true, sstEnabled: true, version: SETTINGS_VERSION }
     };
   }
 
@@ -314,6 +316,7 @@
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version === 1 && Array.isArray(parsed.jobs)) {
           state = parsed;
+          migrateSettings(state);
           return state;
         }
       }
@@ -321,6 +324,21 @@
     state = seed();
     save();
     return state;
+  }
+
+  function migrateSettings(data) {
+    if (!data.settings) data.settings = {};
+    const settings = data.settings;
+    const previousVersion = Number(settings.version || data.settingsVersion || 1);
+    if (previousVersion < SETTINGS_VERSION) {
+      /* One-time migration: do not resurrect the legacy dark/auto workshop UI. */
+      settings.theme = 'light';
+    }
+    if (!['light', 'dark', 'auto'].includes(settings.theme)) settings.theme = 'light';
+    settings.version = SETTINGS_VERSION;
+    data.settingsVersion = SETTINGS_VERSION;
+    save();
+    return settings;
   }
 
   function save() {
@@ -494,7 +512,7 @@
     money, moneyShort, invoiceSubtotal, invoiceTotal,
     dateKey, addDays, daysBetween, startOfDay, uid,
     load, save, reset,
-    get,
+    get, SETTINGS_VERSION, migrateSettings,
     staffById, jobById, invoiceByJob, photosFor, feedbackFor, feedbackAll,
     activeJobs, closedJobs, jobsForTech, stageInfo, daysInShop, isOverdue,
     attendanceFor, attendanceOn, todayKey,
@@ -525,7 +543,10 @@
       return transact((s) => {
         const job = s.jobs.find((j) => j.id === jobId);
         if (!job) return job;
-        job.stage = Math.max(0, Math.min(STAGES.length - 1, stage));
+        const nextStage = Math.max(0, Math.min(STAGES.length - 1, Number(stage)));
+        if (job.stage === nextStage) return job;
+        job.stage = nextStage;
+        job.stageLog.push({ stage: STAGE_IDS[job.stage], at: new Date().toISOString(), by: s.session.staffId, note: 'Fasa dikemas kini melalui papan kerja' });
         if (job.stage === 8 && !job.closedAt) job.closedAt = new Date().toISOString();
         if (job.stage < 8) job.closedAt = null;
         return job;
@@ -545,6 +566,17 @@
         const job = s.jobs.find((j) => j.id === jobId);
         if (job) job.notes = note;
         return job;
+      });
+    },
+
+    addComment(jobId, comment) {
+      return transact((s) => {
+        const job = s.jobs.find((j) => j.id === jobId);
+        if (!job || !String(comment || '').trim()) return null;
+        if (!Array.isArray(job.comments)) job.comments = [];
+        const item = { id: uid('cm'), text: String(comment).trim(), at: new Date().toISOString(), by: s.session.staffId };
+        job.comments.push(item);
+        return item;
       });
     },
 

@@ -1,6 +1,10 @@
-const CACHE = 'bengkel-kilat-v1';
+/* App shell is network-first: an installed PWA must not pin an old UI. */
+const CACHE = 'bengkel-kilat-workspace-2025.2';
 const ASSETS = [
-  './', './index.html', './css/styles.css', './js/store.js', './js/photos.js', './js/ui.js', './js/views.js', './js/app.js', './manifest.webmanifest', './icons/icon.svg'
+  './', './index.html',
+  './css/styles.css?v=2025.2',
+  './js/store.js?v=2025.2', './js/photos.js?v=2025.2', './js/ui.js?v=2025.2', './js/views.js?v=2025.2', './js/app.js?v=2025.2',
+  './manifest.webmanifest?v=2025.2', './icons/icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -8,14 +12,27 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
-    const copy = response.clone();
-    caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {});
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  const isShell = request.mode === 'navigate' || /\.(?:html|css|js)$/.test(url.pathname);
+  if (!isShell) return;
+
+  event.respondWith(fetch(request).then((response) => {
+    if (response && response.ok && response.type === 'basic') {
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE).then((cache) => cache.put(request, copy)));
+    }
     return response;
-  }).catch(() => caches.match('./index.html'))));
+  }).catch(async () => {
+    const cached = await caches.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+    if (request.mode === 'navigate') return caches.match('./index.html');
+    return new Response('Offline: asset is not available.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }));
 });

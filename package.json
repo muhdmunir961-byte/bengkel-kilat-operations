@@ -1,0 +1,9 @@
+{
+  "name": "bengkel-kilat-operations",
+  "version": "2025.2.0",
+  "private": true,
+  "scripts": {
+    "test": "node tests/smoke-test.js",
+    "check": "node --check js/store.js && node --check js/photos.js && node --check js/ui.js && node --check js/views.js && node --check js/app.js && node --check sw.js"
+  }
+}

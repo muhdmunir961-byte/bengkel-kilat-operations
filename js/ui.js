@@ -49,7 +49,11 @@
     logout: '<path d="M9 4H5v16h4"/><path d="M13 8l4 4-4 4M17 12H9"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
     palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2s-.7-2-2-2h-2a3 3 0 0 1 0-6h5a3 3 0 0 0 3-3c0-2.6-2.7-5-6-5Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7" r="1"/>',
-    sparkle: '<path d="m12 3 1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6Z"/><path d="M18 16.5 19 19l2.5 1-2.5 1-1 2.5-1-2.5L14.5 20l2.5-1Z"/>'
+    sparkle: '<path d="m12 3 1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6Z"/><path d="M18 16.5 19 19l2.5 1-2.5 1-1 2.5-1-2.5L14.5 20l2.5-1Z"/>',
+    folder: '<path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11H3Z"/><path d="M3 10h18"/>',
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/>',
+    filter: '<path d="M3 5h18M6 12h12M10 19h4"/>',
+    message: '<path d="M21 12a8 8 0 0 1-8 8H4l2-4a8 8 0 1 1 15-4Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>'
   };
 
   function icon(name, cls) {
@@ -147,20 +151,19 @@
     const root = document.getElementById('sheet-root');
     const el = document.createElement('div');
     el.className = 'sheet';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-modal', 'true');
     el.innerHTML = `
       <div class="sheet-backdrop" data-sheet-close></div>
-      <div class="sheet-head">
-        <div class="grow">
-          <div class="sheet-title">${esc(opts.title || '')}</div>
-          ${opts.sub ? `<div class="sheet-sub">${esc(opts.sub)}</div>` : ''}
+      <section class="sheet-dialog" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <div class="sheet-head">
+          <div class="grow">
+            <div class="sheet-title" id="sheet-title">${esc(opts.title || '')}</div>
+            ${opts.sub ? `<div class="sheet-sub">${esc(opts.sub)}</div>` : ''}
+          </div>
+          <button class="sheet-close" data-sheet-close aria-label="Tutup">${icon('x')}</button>
         </div>
-        <button class="sheet-close" data-sheet-close aria-label="Tutup">${icon('x')}</button>
-      </div>
-      <div class="sheet-body">${opts.body || ''}</div>
-      ${opts.foot ? `<div class="sheet-foot">${opts.foot}</div>` : ''}
-    `;
+        <div class="sheet-body">${opts.body || ''}</div>
+        ${opts.foot ? `<div class="sheet-foot">${opts.foot}</div>` : ''}
+      </section>`;
     root.appendChild(el);
     openSheetEl = el;
     document.body.style.overflow = 'hidden';
@@ -184,24 +187,20 @@
   // ---------- charts ----------
   function barChart(data, opts) {
     const o = Object.assign({ height: 150, gap: 10, accentLast: true }, opts || {});
-    const w = 600, h = o.height, padB = 26, padT = 14;
+    const w = 600, h = o.height, padB = 28, padT = 20, plot = h - padB - padT;
     const max = Math.max(1, ...data.map((d) => d.value));
-    const bw = (w - o.gap * (data.length - 1)) / data.length;
+    const bw = Math.min(52, (w - o.gap * (data.length - 1)) / data.length - 10);
+    const step = w / data.length;
+    const grid = [0, .5, 1].map((ratio) => `<line class="chart-grid-line" x1="0" x2="${w}" y1="${padT + plot * ratio}" y2="${padT + plot * ratio}"/>`).join('');
     const bars = data.map((d, i) => {
-      const bh = Math.max(3, (d.value / max) * (h - padB - padT));
-      const x = i * (bw + o.gap);
+      const bh = Math.max(3, (d.value / max) * plot);
+      const x = i * step + (step - bw) / 2;
       const y = h - padB - bh;
       const last = i === data.length - 1;
-      const fill = last && o.accentLast ? 'var(--accent)' : 'var(--surface-3)';
-      return `
-        <rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="3" fill="${fill}"/>
-        <text x="${x + bw / 2}" y="${h - 8}" text-anchor="middle" font-size="10.5"
-          font-family="'JetBrains Mono',monospace" fill="var(--ink-3)">${esc(d.label)}</text>
-        <text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="10" opacity="${d.value ? 0.9 : 0}"
-          font-family="'JetBrains Mono',monospace" fill="${last && o.accentLast ? 'var(--accent)' : 'var(--ink-2)'}">${d.value ? (opts && opts.short ? S.moneyShort(d.value).replace('RM ', '') : '') : ''}</text>
-      `;
+      const fill = last && o.accentLast ? 'var(--primary)' : 'var(--border-strong)';
+      return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" fill="${fill}"/><text x="${x + bw / 2}" y="${h - 8}" text-anchor="middle" font-size="11" font-family="'DM Sans',sans-serif" fill="var(--muted)">${esc(d.label)}</text><text x="${x + bw / 2}" y="${Math.max(11, y - 7)}" text-anchor="middle" font-size="10" opacity="${d.value ? 0.9 : 0}" font-family="'DM Sans',sans-serif" fill="var(--muted)">${d.value && opts && opts.short ? S.moneyShort(d.value).replace('RM ', '') : ''}</text>`;
     }).join('');
-    return `<div class="chart-wrap"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Carta bar">${bars}</svg></div>`;
+    return `<div class="chart-wrap"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Carta hasil diterima enam bulan">${grid}${bars}</svg></div>`;
   }
 
   function donut(segments, opts) {

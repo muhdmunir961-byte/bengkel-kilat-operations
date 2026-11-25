@@ -1,6 +1,22 @@
 # Bengkel Kilat
 
-A mobile-first PWA prototype for a Malaysian body & paint workshop.
+A light operations workspace PWA for a Malaysian body & paint workshop. The static, no-build frontend supports desktop rail/sidebar navigation and mobile bottom navigation.
+
+## Workspace revamp · 2025.2
+
+- Four-KPI overview with recent document cards, all-jobs table, activity, revenue, technician load and photo storage.
+- Five-column Board/List job workflow, mapping all nine original stages without deleting them.
+- Tabbed job details with customer/vehicle, project stages, persistent comments, history, photos and invoice/payment access.
+- Versioned settings migration forces light once for legacy users; new light/dark/system choices persist afterwards.
+- Versioned service worker with network-first HTML/CSS/JS, old-cache cleanup, immediate activation and guarded reload.
+- `_headers` prevents CDN caching of the HTML, service worker, CSS and JavaScript.
+
+## Checks
+
+```sh
+npm run check
+npm test
+```
 
 ## Included
 

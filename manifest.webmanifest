@@ -7,9 +7,9 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#0C0E11",
-  "theme_color": "#0C0E11",
+  "orientation": "any",
+  "background_color": "#F5F7FB",
+  "theme_color": "#0B2E59",
   "categories": ["business", "productivity"],
   "icons": [
     {
