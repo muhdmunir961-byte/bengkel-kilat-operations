@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
   const S = global.Store, U = global.UI, V = global.Views;
-  const APP_VERSION = '2025.4';
+  const APP_VERSION = '2025.5';
   const state = { route: '', search: '', invSearch: '', jobFilter: null, jobStage: null, jobView: 'board', detailTab: 'details', history: false, invFilter: null, settingsTab: 'general', lastRoute: '#/', loginRole: 'owner' };
   let renderTimer = null, deferredInstall = null, searchTimer = null;
 
@@ -39,43 +39,47 @@
     return '/';
   }
   function navigation() {
-    if (S.session().role === 'customer') return [
-      ['/', 'home', 'Overview'],
-      ['/kerja/' + S.session().customerJobId, 'jobs', 'My vehicle'],
-      ['/feedback', 'star', 'Feedback'],
-      ['/invois', 'invoice', 'Invoices'],
-      ['/tetapan?tab=account', 'user', 'Account']
-    ];
+    const session = S.session();
+    const board = (p) => p.path === '/kerja' ? p.query.view !== 'list' && p.query.history !== '1' : p.path.startsWith('/kerja/');
+    if (session.role === 'customer') return [{ title: 'Kenderaan saya', items: [
+      { href: '#/', icon: 'home', label: 'Overview', match: (p) => p.path === '/' },
+      { href: '#/kerja/' + session.customerJobId, icon: 'car', label: 'My vehicle', match: (p) => p.path.startsWith('/kerja') },
+      { href: '#/invois', icon: 'invoice', label: 'Invoices', match: (p) => p.path.startsWith('/invois') },
+      { href: '#/feedback', icon: 'star', label: 'Feedback', match: (p) => p.path === '/feedback' }
+    ] }];
+    const finance = session.role === 'tech' ? [] : [{ title: 'Kewangan', items: [
+      { href: '#/invois', icon: 'invoice', label: 'Invoices', count: 'unpaid', match: (p) => p.path.startsWith('/invois') }
+    ] }];
     return [
-      ['/', 'home', 'Overview'],
-      ['/kerja', 'grid', 'Job Board'],
-      ['/kerja?view=list', 'jobs', 'Job Cards'],
-      ['/kehadiran', 'clock', 'Attendance'],
-      ['/invois', 'invoice', 'Invoices'],
-      ['/feedback', 'star', 'Feedback']
-    ];
+      { title: 'Operasi', items: [
+        { href: '#/', icon: 'home', label: 'Overview', match: (p) => p.path === '/' },
+        { href: '#/kerja', icon: 'grid', label: 'Job Board', count: 'active', match: board },
+        { href: '#/kerja?view=list', icon: 'jobs', label: 'Job Cards', match: (p) => p.path === '/kerja' && p.query.view === 'list' && p.query.history !== '1' },
+        { href: '#/kerja?history=1&view=list', icon: 'checkCircle', label: 'Completed', count: 'done', match: (p) => p.path === '/kerja' && p.query.history === '1' }
+      ] }
+    ].concat(finance, [{ title: 'Pasukan', items: [
+      { href: '#/kehadiran', icon: 'clock', label: 'Attendance', match: (p) => p.path === '/kehadiran' },
+      { href: '#/tetapan?tab=staff', icon: 'users', label: 'Team', match: (p) => p.path === '/tetapan' && p.query.tab === 'staff' },
+      { href: '#/feedback', icon: 'star', label: 'Feedback', match: (p) => p.path === '/feedback' }
+    ] }]);
   }
   function renderSidebar(parsed) {
-    const role = S.session().role, section = currentSection(parsed.path), session = S.session(), staff = S.staffById(session.staffId);
-    const nav = navigation();
-    const active = S.activeJobs().length, completed = S.closedJobs().length;
-    const sidebar = document.getElementById('workspace-sidebar');
-    const brand = S.get().workshop.name || 'BJM WORKSHOP';
-    const logo = '<span class="brand-mark"><img class="brand-logo-img" src="icons/bjm-logo.jpg" alt="BJM WORKSHOP"></span>';
-    if (role === 'customer') {
-      sidebar.innerHTML = `<button class="workspace-identity" data-route="#/">${logo}<span><span class="brand-name">${U.esc(brand)}</span><span class="brand-caption">Customer workspace</span></span></button><nav class="sidebar-nav">${nav.map(([path, icon, label]) => `<button class="sidebar-item ${section === path || (path === '/' && section === '/') ? 'is-active' : ''}" data-route="#${path}">${U.icon(icon)}${U.esc(label)}</button>`).join('')}</nav>`;
-      return;
-    }
-    sidebar.innerHTML = `<button class="workspace-identity" data-action="role-switch">${logo}<span><span class="brand-name">${U.esc(brand)}</span><span class="brand-caption">Operations workspace</span></span>${U.icon('chevronD', 'workspace-chevron')}</button>
-      <nav class="sidebar-nav" aria-label="Workspace">${nav.map(([path, icon, label]) => { const selected = path === '/kerja' ? section === '/kerja' && state.jobView === 'board' : path === '/kerja?view=list' ? section === '/kerja' && state.jobView === 'list' : section === path || (path === '/' && section === '/'); return `<button class="sidebar-item ${selected ? 'is-active' : ''}" data-route="#${path}" aria-current="${selected ? 'page' : 'false'}">${U.icon(icon)}<span>${U.esc(label)}</span>${path === '/kerja' ? `<span class="sidebar-count">${active}</span>` : ''}</button>`; }).join('')}</nav>
-      <section class="sidebar-section"><h2 class="sidebar-label">Shortcuts</h2><div class="sidebar-nav"><button class="sidebar-item" data-action="new-job">${U.icon('plus')}<span>New Job</span></button><button class="sidebar-item" data-route="#/invois?filter=unpaid">${U.icon('receipt')}<span>Pending Payments</span><span class="sidebar-count">${S.get().invoices.filter((invoice) => invoice.status !== 'paid').length}</span></button><button class="sidebar-item" data-route="#/tetapan?tab=staff">${U.icon('users')}<span>Staff</span></button></div></section>
-      <section class="sidebar-section"><h2 class="sidebar-label">Content</h2><div class="input-group" style="margin:0 5px 8px">${U.icon('search')}<input class="input" id="sidebar-job-search" value="${U.esc(state.search)}" placeholder="Filter jobs…" aria-label="Filter jobs" style="min-height:36px;font-size:12px"></div><div class="sidebar-nav"><button class="sidebar-item" data-route="#/kerja">${U.icon('jobs')}<span>Active jobs</span><span class="sidebar-count">${active}</span></button><button class="sidebar-item" data-route="#/kerja?history=1&view=list">${U.icon('checkCircle')}<span>Completed jobs</span><span class="sidebar-count">${completed}</span></button><button class="sidebar-item" data-route="#/tetapan">${U.icon('settings')}<span>Settings</span></button></div></section>
-      <div class="sidebar-spacer"></div><button class="sidebar-user" data-action="role-switch">${U.avatar(staff ? staff.name : 'Pengguna', 'avatar-sm', staff && staff.photoDataUrl)}<span class="grow"><span class="sidebar-user-name">${U.esc(staff ? staff.name : 'Pengguna')}</span><span class="sidebar-user-role">${U.esc((S.ROLES[session.role] || S.ROLES.owner).label)} · Tukar peranan</span></span>${U.icon('chevronD')}</button>`;
+    const session = S.session(), role = session.role, job = S.jobById(session.customerJobId);
+    const person = role === 'customer' ? { name: job ? job.customer : 'Pelanggan', photoDataUrl: null } : S.staffById(session.staffId);
+    const counts = { active: S.activeJobs().length, done: S.closedJobs().length, unpaid: S.get().invoices.filter((invoice) => invoice.status !== 'paid').length };
+    const groups = navigation().map((group) => '<section class="sidebar-section"><h2 class="sidebar-label">' + U.esc(group.title) + '</h2><div class="sidebar-nav">' + group.items.map((item) => { const on = item.match(parsed); return '<button class="sidebar-item ' + (on ? 'is-active' : '') + '" data-route="' + item.href + '" aria-current="' + (on ? 'page' : 'false') + '">' + U.icon(item.icon) + '<span>' + U.esc(item.label) + '</span>' + (item.count ? '<span class="sidebar-count">' + counts[item.count] + '</span>' : '') + '</button>'; }).join('') + '</div></section>').join('');
+    const settingsOn = parsed.path === '/tetapan' && parsed.query.tab !== 'staff';
+    document.getElementById('workspace-sidebar').innerHTML = '<button class="workspace-identity" data-route="#/" aria-label="BJM-WORKSHOP overview">' + U.logo() + '<span class="workspace-name"><span class="brand-name">' + U.esc(S.get().workshop.name) + '</span><span class="brand-caption">' + (role === 'customer' ? 'Portal pelanggan' : 'Operations workspace') + '</span></span></button>'
+      + (role !== 'customer' ? '<button class="btn btn-primary btn-block sidebar-new" data-action="new-job">' + U.icon('plus') + ' New job</button>' : '')
+      + groups
+      + '<div class="sidebar-spacer"></div>'
+      + '<button class="sidebar-item ' + (settingsOn ? 'is-active' : '') + '" data-route="#/tetapan" aria-current="' + (settingsOn ? 'page' : 'false') + '">' + U.icon('settings') + '<span>Settings</span></button>'
+      + '<button class="sidebar-user" data-route="#/tetapan?tab=account" aria-label="Profil saya">' + U.avatar(person ? person.name : 'Pengguna', 'avatar-sm', person && person.photoDataUrl) + '<span class="grow"><span class="sidebar-user-name">' + U.esc(person ? person.name : 'Pengguna') + '</span><span class="sidebar-user-role">' + U.esc(S.ROLES[role].label) + '</span></span></button>';
   }
   function renderTopbar(parsed) {
     const session = S.session(), customerJob = S.jobById(session.customerJobId), staff = session.role === 'customer' ? { name: customerJob ? customerJob.customer : 'Pelanggan', photoDataUrl: null } : S.staffById(session.staffId), title = titleFor(parsed.path);
-    const brand = S.get().workshop.name || 'BJM WORKSHOP';
-    document.getElementById('topbar').innerHTML = `<button class="mobile-brand" data-route="#/" aria-label="${U.esc(brand)} overview"><span class="brand-mark"><img class="brand-logo-img" src="icons/bjm-logo.jpg" alt="BJM WORKSHOP"></span><span class="brand-name">${U.esc(brand)}</span></button><div class="topbar-breadcrumb"><span>${U.esc(brand)}</span>${U.icon('chevronR')}<strong>${U.esc(title)}</strong></div><span class="topbar-spacer"></span><form class="global-search" id="global-search-form" role="search">${U.icon('search')}<input class="input" id="global-search" value="${U.esc(state.search)}" placeholder="Search jobs, plates, customers…" aria-label="Global search"></form><div class="topbar-actions"><button class="topbar-icon mobile-topbar-action" data-action="global-search" aria-label="Search">${U.icon('search')}</button><button class="topbar-icon" data-action="show-notifications" aria-label="Notifications">${U.icon('bell')}${S.get().settings.notifications && S.kpis().overdue ? '<span class="notification-dot"></span>' : ''}</button><button class="topbar-icon mobile-topbar-action" data-action="role-switch" aria-label="Switch role">${U.icon('user')}</button><button class="topbar-avatar hide-sm" data-action="role-switch" aria-label="Akaun ${U.esc(staff ? staff.name : '')}">${U.avatar(staff ? staff.name : 'Pengguna', 'avatar-sm', staff && staff.photoDataUrl)}</button></div>`;
+    const brand = S.get().workshop.name || 'BJM-WORKSHOP';
+    document.getElementById('topbar').innerHTML = `<button class="mobile-brand" data-route="#/" aria-label="${U.esc(brand)} overview">${U.logo()}<span class="brand-name">${U.esc(brand)}</span></button><div class="topbar-breadcrumb"><span>${U.esc(brand)}</span>${U.icon('chevronR')}<strong>${U.esc(title)}</strong></div><span class="topbar-spacer"></span><form class="global-search" id="global-search-form" role="search">${U.icon('search')}<input class="input" id="global-search" value="${U.esc(state.search)}" placeholder="Search jobs, plates, customers…" aria-label="Global search"></form><div class="topbar-actions"><button class="topbar-icon mobile-topbar-action" data-action="global-search" aria-label="Search">${U.icon('search')}</button><button class="topbar-icon" data-action="show-notifications" aria-label="Notifications">${U.icon('bell')}${S.get().settings.notifications && S.kpis().overdue ? '<span class="notification-dot"></span>' : ''}</button><button class="topbar-icon mobile-topbar-action" data-route="#/tetapan?tab=account" aria-label="Akaun saya">${U.icon('user')}</button><button class="topbar-avatar hide-sm" data-route="#/tetapan?tab=account" aria-label="Akaun ${U.esc(staff ? staff.name : '')}">${U.avatar(staff ? staff.name : 'Pengguna', 'avatar-sm', staff && staff.photoDataUrl)}</button></div>`;
   }
   function renderTabbar(parsed) {
     const role = S.session().role, section = currentSection(parsed.path);
@@ -322,18 +326,41 @@
     if (event.key === 'Escape') U.closeSheet();
     if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('tr[data-open-job], tr[data-open-invoice]')) { event.preventDefault(); event.target.click(); }
   }
+  /* Smooth refresh: fade the shell, reload, and come back to the same route. Never while a dialog or text field is in use. */
+  function smoothReload() {
+    const reloadKey = 'bjm-workshop:reloaded:' + APP_VERSION;
+    if (sessionStorage.getItem(reloadKey)) return;
+    const busy = document.querySelector('.sheet.is-open') || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+    if (busy) { setTimeout(smoothReload, 4000); return; }
+    sessionStorage.setItem(reloadKey, '1');
+    const app = document.querySelector('.app'); if (app) app.classList.add('is-refreshing');
+    setTimeout(() => window.location.reload(), 220);
+  }
+  function checkForUpdate() {
+    if (!/^https?:$/.test(window.location.protocol) || !navigator.onLine) return;
+    fetch('./index.html?check=' + Date.now(), { cache: 'no-store' }).then((response) => response.ok ? response.text() : '').then((html) => {
+      const match = /data-app-version="([^"]+)"/.exec(html);
+      if (match && match[1] !== APP_VERSION) {
+        const registration = navigator.serviceWorker && navigator.serviceWorker.getRegistration ? navigator.serviceWorker.getRegistration() : null;
+        Promise.resolve(registration).then((reg) => reg && reg.update()).catch(() => {}).then(smoothReload);
+      }
+    }).catch(() => {});
+  }
   function registerServiceWorker() {
-    if (!('serviceWorker' in navigator) || !/^https?:$/.test(window.location.protocol)) return;
-    let hadController = Boolean(navigator.serviceWorker.controller);
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      const reloadKey = 'bengkel-kilat:sw-reloaded:' + APP_VERSION;
-      if (!hadController || sessionStorage.getItem(reloadKey)) return;
-      hadController = false;
-      sessionStorage.setItem(reloadKey, '1');
-      window.location.reload();
-    });
-    /* controllerchange also fires on first claim; this is not an update reload. */
-    navigator.serviceWorker.register('./sw.js?v=' + APP_VERSION, { updateViaCache: 'none' }).then((registration) => registration.update()).catch(() => {});
+    if (!/^https?:$/.test(window.location.protocol)) return;
+    if ('serviceWorker' in navigator) {
+      let hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController) return;
+        hadController = false;
+        smoothReload();
+      });
+      /* controllerchange also fires on first claim; that is not an update reload. */
+      navigator.serviceWorker.register('./sw.js?v=' + APP_VERSION, { updateViaCache: 'none' }).then((registration) => registration.update()).catch(() => {});
+    }
+    setInterval(checkForUpdate, 60000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+    window.addEventListener('online', checkForUpdate);
   }
   function init() {
     S.load(); applyTheme();

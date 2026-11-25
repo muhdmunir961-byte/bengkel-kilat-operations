@@ -659,3 +659,30 @@ body { letter-spacing: -.005em; }
   .print-sheet { max-width: 180mm; margin: 0 auto; }
   .print-layer .no-print { display: none !important; }
 }
+
+/* BJM-WORKSHOP identity, classified navigation and app-like behaviour */
+html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+body { -webkit-touch-callout: none; }
+.sidebar-item, .tab, .btn, .chip, .segmented button, .login-role { user-select: none; -webkit-user-select: none; }
+.brand-logo { position: relative; width: 40px; height: 40px; flex: none; overflow: hidden; border-radius: 10px; background: #FFFFFF; border: 1px solid var(--border); }
+.brand-logo img { width: 100%; height: 100%; object-fit: cover; object-position: center 48%; transform: scale(1.55); }
+.workspace-identity .brand-logo { width: 46px; height: 46px; }
+.login-brand .brand-logo, .company-banner .brand-logo { width: 52px; height: 52px; }
+.company-banner .brand-logo { border-color: rgba(255,255,255,.3); }
+.mobile-brand .brand-logo { width: 34px; height: 34px; }
+.inv-header .brand-logo { width: 40px; height: 40px; }
+.workspace-name { min-width: 0; }
+.workspace-identity { padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.sidebar-new { margin-bottom: 4px; }
+.sidebar-section { margin-top: 18px; }
+.sidebar-section:first-of-type { margin-top: 12px; }
+.sidebar-item, .sidebar-user { transition: background var(--ease), color var(--ease); }
+.sidebar-user { margin-top: 8px; width: 100%; }
+.sidebar-user-name, .sidebar-user-role { display: block; }
+.sidebar-user-name { font-size: 12px; }
+.view { transition: opacity 140ms ease; }
+.app.is-refreshing .view, .app.is-refreshing .workspace-sidebar { opacity: .4; transition: opacity 180ms ease; }
+@media (max-width: 899px) {
+  .tabbar { background: rgba(255,255,255,.94); backdrop-filter: blur(10px); }
+  :root[data-theme='dark'] .tabbar { background: rgba(24,34,53,.94); }
+}

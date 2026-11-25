@@ -286,6 +286,10 @@
     </div>`;
   }
 
+  function logo(cls) {
+    return `<span class="brand-logo ${cls || ''}"><img src="icons/bjm-logo.jpg" alt="BJM-WORKSHOP"></span>`;
+  }
+
   function avatar(name, cls, image) {
     return `<div class="avatar ${cls || ''}">${image ? `<img src="${esc(image)}" alt="">` : esc(initials(name))}</div>`;
   }
@@ -308,6 +312,6 @@
     fmtDate, relTime, daysUntil, pad2,
     MONTHS_MS, MONTHS_SHORT, DOW_MS, DOW_SHORT,
     barChart, donut, sparkline, meter, stars, ring,
-    statusBadge, stageBadge, emptyState, avatar
+    statusBadge, stageBadge, emptyState, avatar, logo
   };
 })(window);
