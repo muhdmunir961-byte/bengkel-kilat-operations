@@ -116,7 +116,7 @@
   /* ---------- print preview ---------- */
   function openPrint(est) {
     U.sheet({
-      title: 'Pratonton cetakan', sub: `${est.id} \u00b7 A4, 2 muka surat`, body: `<div class="pr-preview">${E.printHtml(est)}</div>`,
+      title: 'Pratonton cetakan', sub: `${est.id} \u00b7 A4, satu helaian`, body: `<div class="pr-preview">${E.printHtml(est)}</div>`,
       foot: '<button class="btn btn-ghost" data-sheet-close>Tutup</button><button class="btn btn-primary" data-act="do-print">' + U.icon('print') + ' Cetak / simpan PDF</button>',
       onAct(action) { if (action !== 'do-print') return; const layer = document.getElementById('print-layer'); layer.innerHTML = E.printHtml(est); document.body.classList.add('is-printing-est'); const done = () => { layer.innerHTML = ''; document.body.classList.remove('is-printing-est'); global.removeEventListener('afterprint', done); }; global.addEventListener('afterprint', done); global.print(); setTimeout(done, 1500); }
     });
@@ -166,7 +166,7 @@
       const row = t.closest('tr[data-item]'); if (!row) return true;
       S.updateEstimateItem(estId, row.dataset.item, { [t.dataset.itemField]: t.value });
       const est = S.estimateById(estId), item = est.items.find((i) => i.id === row.dataset.item);
-      const line = row.querySelector('[data-line]'); if (line && item) line.textContent = S.money(item.qty * item.price);
+      if (item) { const lineTotal = (Number(item.qty) || 0) * (Number(item.price) || 0); row.querySelectorAll('[data-amt]').forEach((cell) => { cell.textContent = cell.dataset.amt === item.category && lineTotal ? S.money(lineTotal).replace('RM ', '') : ''; }); }
       const box = document.getElementById('est-totals'); if (box) box.outerHTML = E.totalsBox ? E.totalsBox(est) : box.outerHTML;
       if (t.dataset.itemField === 'category') ctx.rerender();
       return true;

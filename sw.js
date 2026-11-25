@@ -1,10 +1,10 @@
 /* App shell is network-first: an installed PWA must not pin an old UI. */
-const CACHE = 'bjm-workshop-2025.6';
+const CACHE = 'bjm-workshop-2025.7';
 const ASSETS = [
   './', './index.html',
-  './css/styles.css?v=2025.6',
-  './js/store.js?v=2025.6', './js/photos.js?v=2025.6', './js/ui.js?v=2025.6', './js/views.js?v=2025.6', './js/diagram.js?v=2025.6', './js/estimates.js?v=2025.6', './js/estimates-ui.js?v=2025.6', './js/app.js?v=2025.6',
-  './manifest.webmanifest?v=2025.6', './icons/icon.svg', './icons/bjm-logo.jpg'
+  './css/styles.css?v=2025.7',
+  './js/store.js?v=2025.7', './js/photos.js?v=2025.7', './js/ui.js?v=2025.7', './js/views.js?v=2025.7', './js/diagram.js?v=2025.7', './js/estimates.js?v=2025.7', './js/estimates-ui.js?v=2025.7', './js/app.js?v=2025.7',
+  './manifest.webmanifest?v=2025.7', './icons/icon.svg', './icons/bjm-logo.jpg'
 ];
 
 self.addEventListener('install', (event) => {

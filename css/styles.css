@@ -819,3 +819,84 @@ body { -webkit-touch-callout: none; }
   body.is-printing-est .print-layer .pr-doc .pr-table th { background: #EEE !important; }
   body.is-printing-est .print-layer .pr-doc .pr-view { border: 1px solid #999 !important; }
 }
+
+/* ===== Borang kertas (ringkas, satu helaian) ===== */
+.paper { padding: 18px; background: #FFF; color: #111; border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: var(--shadow); }
+.paper-top { display: grid; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid #111; }
+.paper-co { display: flex; gap: 12px; align-items: center; }
+.paper-co strong { display: block; font: 800 17px/1.2 var(--display); }
+.paper-co span { display: block; font-size: 11px; color: #555; }
+.paper-title h2 { font: 800 18px/1.2 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+.paper-title span { display: block; font-size: 11px; color: #555; }
+.paper-title b { display: inline-block; margin-top: 4px; font: 700 12px var(--mono); }
+.paper-lines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; margin-top: 10px; }
+.paper-lines.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ln { display: flex; align-items: flex-end; gap: 8px; min-height: 34px; border-bottom: 1px solid #BBB; font-size: 12px; }
+.ln > span { flex: none; padding-bottom: 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #666; }
+.ln > div { flex: 1; min-width: 0; padding-bottom: 4px; }
+.ln .val { display: block; padding-bottom: 2px; font-weight: 600; }
+.cell-input, .cell-select { width: 100%; min-height: 28px; padding: 3px 5px; border: 0; border-bottom: 1px dashed transparent; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-size: 12px; outline: none; }
+.cell-input:hover, .cell-select:hover { background: #F5F7FA; }
+.cell-input:focus, .cell-select:focus { background: #EAF2FF; border-bottom-color: var(--primary); }
+.cell-input.num { text-align: right; font-family: var(--mono); max-width: 88px; }
+.cell-select { margin-top: 2px; padding-left: 2px; color: #666; font-size: 10.5px; appearance: none; cursor: pointer; }
+.paper-table { width: 100%; min-width: 820px; margin-top: 12px; border-collapse: collapse; font-size: 12px; }
+.paper-table th, .paper-table td { padding: 5px 6px; border: 1px solid #CFCFCF; text-align: left; vertical-align: middle; }
+.paper-table th { background: #F1F3F6; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.paper-table .no { width: 30px; text-align: center; color: #777; } .paper-table .pin { width: 36px; text-align: center; } .paper-table .x { width: 34px; padding: 0; text-align: center; border: 0; background: transparent; }
+.paper-table .r { text-align: right; } .paper-table .amt { width: 78px; } .paper-table .blank td { height: 31px; }
+.amt-body { background: #EAF2FD; } .amt-paint { background: #FBEAF2; } .amt-parts { background: #E7F5EE; } .amt-sublet { background: #FFF5D1; }
+th.amt-body, th.amt-paint, th.amt-parts, th.amt-sublet { color: #333; }
+.cell-del { width: 30px; height: 30px; display: inline-grid; place-items: center; color: #B5434F; border-radius: 4px; } .cell-del:hover { background: var(--danger-soft); } .cell-del svg { width: 15px; height: 15px; }
+.paper-add { margin-top: 10px; }
+.paper-bottom { display: grid; gap: 16px; margin-top: 16px; align-items: start; }
+.paper-diagram .dg-tabs { width: 100%; } .paper-diagram .dg-tab { flex: 1; justify-content: center; padding: 0 8px; }
+.paper-diagram .dg-board { padding: 6px; } .paper-diagram .dg-stage { max-width: 420px; }
+.paper-sum { display: grid; gap: 12px; }
+.est-sum-row { display: flex; align-items: center; gap: 8px; }
+.paper-approve { margin-top: 18px; padding-top: 14px; border-top: 1px solid #BBB; }
+.paper-check { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 14px; }
+.paper-sigs { display: grid; gap: 16px; }
+.sig-box { height: 84px; margin: 0; border: 0; border-bottom: 1px solid #111; border-radius: 0; background: transparent; }
+.sig-line { margin-top: 4px; font-size: 10px; color: #555; } .sig-name { font-size: 12px; font-weight: 600; } .sig-tools { display: flex; gap: 6px; margin-top: 8px; }
+@media (min-width: 900px) {
+  .paper { padding: 26px 30px; }
+  .paper-top { grid-template-columns: 1fr auto; align-items: end; } .paper-title { text-align: right; }
+  .paper-bottom { grid-template-columns: 1.15fr 1fr; }
+  .paper-sigs { grid-template-columns: 1fr 1fr; gap: 36px; }
+}
+@media (max-width: 599px) {
+  .paper-lines, .paper-lines.two { grid-template-columns: 1fr; }
+  .paper { padding: 14px; }
+}
+/* cetakan satu helaian A4 */
+.pr-doc { color: #000; font-family: var(--font); }
+.pr-page { width: 100%; max-width: 794px; margin: 0 auto; padding: 22px 26px; background: #FFF; box-shadow: 0 1px 6px rgba(0,0,0,.15); font-size: 10px; }
+.pr-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid #000; }
+.pr-co { display: flex; gap: 10px; align-items: center; } .pr-co .brand-logo { width: 42px; height: 42px; border-radius: 5px; }
+.pr-co strong { display: block; font: 800 14px/1.2 var(--display); } .pr-co span { display: block; font-size: 9px; color: #444; }
+.pr-title { text-align: right; } .pr-title b { display: block; font: 800 15px/1.2 var(--display); } .pr-title span { display: block; font-size: 9px; color: #444; } .pr-title i { font: 700 10px var(--mono); font-style: normal; }
+.pr-lines { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 14px; margin-top: 6px; }
+.pr-lines div { padding: 4px 0 2px; border-bottom: 1px solid #999; font-weight: 600; font-size: 10px; }
+.pr-lines span { margin-right: 6px; font-size: 8px; font-weight: 400; text-transform: uppercase; color: #666; }
+.pr-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 9.5px; }
+.pr-table th, .pr-table td { padding: 3px 4px; border: 1px solid #888; text-align: left; } .pr-table th { background: #EEE; font-size: 8px; text-transform: uppercase; } .pr-table .r { text-align: right; }
+.pr-table td em { display: block; font-size: 8px; color: #555; } .pr-table .blank td { height: 17px; }
+.pr-table .c-body { background: #DCE9FA; } .pr-table .c-paint { background: #F8DCEA; } .pr-table .c-parts { background: #D6EFE2; } .pr-table .c-sublet { background: #FFF0B8; }
+.pr-bottom { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; margin-top: 10px; align-items: start; }
+.pr-views { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.pr-view { margin: 0; padding: 4px; border: 1px solid #999; } .pr-view figcaption { margin-bottom: 2px; font-size: 8px; font-weight: 700; }
+.pr-view .dg-stage { max-width: none; } .pr-view .dg-pin { width: 16px; height: 16px; margin: -8px 0 0 -8px; font-size: 8px; border-width: 1px; cursor: default; }
+.pr-note { margin-top: 6px; padding: 5px 7px; border: 1px solid #C9B24A; background: #FFF8D9; font-size: 8.5px; line-height: 1.5; }
+.pr-sum { width: 100%; border-collapse: collapse; font-size: 10px; } .pr-sum td { padding: 4px 6px; border-bottom: 1px solid #AAA; } .pr-sum .r { text-align: right; }
+.pr-sum .grand td { background: #000; color: #FFF; font-weight: 800; font-size: 12px; border: 0; }
+.pr-approve { margin-top: 10px; } .pr-check { font-size: 10px; font-weight: 600; }
+.pr-sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.pr-sig-box { display: grid; place-items: center; height: 46px; border-bottom: 1px solid #000; } .pr-sig-box img { max-height: 44px; max-width: 100%; }
+.pr-sig-line { margin-top: 3px; font-size: 8.5px; color: #444; }
+.pr-doc .dg-pin, .pr-doc .pr-sum .grand td, .pr-doc .pr-note, .pr-doc .pr-table th, .pr-doc .pr-table .c-body, .pr-doc .pr-table .c-paint, .pr-doc .pr-table .c-parts, .pr-doc .pr-table .c-sublet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@media print {
+  .pr-page { max-width: none; margin: 0; padding: 0; box-shadow: none; break-after: auto; page-break-after: auto; }
+  body.is-printing-est .print-layer .pr-doc .pr-table .c-body { background: #DCE9FA !important; } body.is-printing-est .print-layer .pr-doc .pr-table .c-paint { background: #F8DCEA !important; }
+  body.is-printing-est .print-layer .pr-doc .pr-table .c-parts { background: #D6EFE2 !important; } body.is-printing-est .print-layer .pr-doc .pr-table .c-sublet { background: #FFF0B8 !important; }
+}
