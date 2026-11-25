@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
   const S = global.Store, U = global.UI, V = global.Views;
-  const APP_VERSION = '2025.5';
+  const APP_VERSION = '2025.6';
   const state = { route: '', search: '', invSearch: '', jobFilter: null, jobStage: null, jobView: 'board', detailTab: 'details', history: false, invFilter: null, settingsTab: 'general', lastRoute: '#/', loginRole: 'owner' };
   let renderTimer = null, deferredInstall = null, searchTimer = null;
 
@@ -27,6 +27,8 @@
     if (path === '/invois') return 'Invoices';
     if (path === '/kehadiran') return 'Attendance';
     if (path === '/feedback') return 'Feedback';
+    if (path.startsWith('/anggaran/')) return 'Anggaran';
+    if (path === '/anggaran') return 'Anggaran harga';
     if (path === '/tetapan') return 'Settings';
     return 'Overview';
   }
@@ -44,6 +46,7 @@
     if (session.role === 'customer') return [{ title: 'Kenderaan saya', items: [
       { href: '#/', icon: 'home', label: 'Overview', match: (p) => p.path === '/' },
       { href: '#/kerja/' + session.customerJobId, icon: 'car', label: 'My vehicle', match: (p) => p.path.startsWith('/kerja') },
+      { href: '#/anggaran', icon: 'doc', label: 'Anggaran', match: (p) => p.path.startsWith('/anggaran') },
       { href: '#/invois', icon: 'invoice', label: 'Invoices', match: (p) => p.path.startsWith('/invois') },
       { href: '#/feedback', icon: 'star', label: 'Feedback', match: (p) => p.path === '/feedback' }
     ] }];
@@ -53,6 +56,7 @@
     return [
       { title: 'Operasi', items: [
         { href: '#/', icon: 'home', label: 'Overview', match: (p) => p.path === '/' },
+        { href: '#/anggaran', icon: 'doc', label: 'Anggaran', count: 'estOpen', match: (p) => p.path.startsWith('/anggaran') },
         { href: '#/kerja', icon: 'grid', label: 'Job Board', count: 'active', match: board },
         { href: '#/kerja?view=list', icon: 'jobs', label: 'Job Cards', match: (p) => p.path === '/kerja' && p.query.view === 'list' && p.query.history !== '1' },
         { href: '#/kerja?history=1&view=list', icon: 'checkCircle', label: 'Completed', count: 'done', match: (p) => p.path === '/kerja' && p.query.history === '1' }
@@ -66,7 +70,7 @@
   function renderSidebar(parsed) {
     const session = S.session(), role = session.role, job = S.jobById(session.customerJobId);
     const person = role === 'customer' ? { name: job ? job.customer : 'Pelanggan', photoDataUrl: null } : S.staffById(session.staffId);
-    const counts = { active: S.activeJobs().length, done: S.closedJobs().length, unpaid: S.get().invoices.filter((invoice) => invoice.status !== 'paid').length };
+    const counts = { estOpen: S.estimates().filter((e) => e.status === 'menunggu').length, active: S.activeJobs().length, done: S.closedJobs().length, unpaid: S.get().invoices.filter((invoice) => invoice.status !== 'paid').length };
     const groups = navigation().map((group) => '<section class="sidebar-section"><h2 class="sidebar-label">' + U.esc(group.title) + '</h2><div class="sidebar-nav">' + group.items.map((item) => { const on = item.match(parsed); return '<button class="sidebar-item ' + (on ? 'is-active' : '') + '" data-route="' + item.href + '" aria-current="' + (on ? 'page' : 'false') + '">' + U.icon(item.icon) + '<span>' + U.esc(item.label) + '</span>' + (item.count ? '<span class="sidebar-count">' + counts[item.count] + '</span>' : '') + '</button>'; }).join('') + '</div></section>').join('');
     const settingsOn = parsed.path === '/tetapan' && parsed.query.tab !== 'staff';
     document.getElementById('workspace-sidebar').innerHTML = '<button class="workspace-identity" data-route="#/" aria-label="BJM-WORKSHOP overview">' + U.logo() + '<span class="workspace-name"><span class="brand-name">' + U.esc(S.get().workshop.name) + '</span><span class="brand-caption">' + (role === 'customer' ? 'Portal pelanggan' : 'Operations workspace') + '</span></span></button>'
@@ -106,13 +110,14 @@
     if (S.session().role === 'customer') {
       const ownJob = '/kerja/' + S.session().customerJobId;
       const ownInvoice = S.get().invoices.filter((invoice) => invoice.jobId === S.session().customerJobId).map((invoice) => '/invois/' + invoice.id);
-      const allowed = parsed.path === '/' || parsed.path === '/invois' || ownInvoice.includes(parsed.path) || parsed.path === ownJob || parsed.path === '/feedback' || parsed.path === '/tetapan';
+      const allowed = parsed.path === '/' || parsed.path === '/invois' || ownInvoice.includes(parsed.path) || parsed.path === ownJob || parsed.path === '/feedback' || parsed.path === '/tetapan' || parsed.path === '/anggaran' || parsed.path.startsWith('/anggaran/');
       if (!allowed) { routeTo('#/'); return; }
     }
     if (parsed.path === '/kerja') {
       clearTimeout(renderTimer);
       state.history = parsed.query.history === '1';
       state.jobFilter = parsed.query.filter || null;
+      state.jobDoc = parsed.query.doc === 'est' || parsed.query.doc === 'inv' ? parsed.query.doc : null;
       state.jobStage = parsed.query.stage != null ? parsed.query.stage : null;
       state.jobView = parsed.query.view === 'list' ? 'list' : 'board';
     }
@@ -122,17 +127,20 @@
     renderSidebar(parsed); renderTopbar(parsed); renderTabbar(parsed);
     let html;
     if (parsed.path === '/' || parsed.path === '') html = V.dashboard(S.session().role);
-    else if (parsed.path === '/kerja') html = V.jobsPage({ search: state.search, filter: state.jobFilter, stage: state.jobStage, history: state.history, view: state.jobView });
+    else if (parsed.path === '/kerja') html = V.jobsPage({ search: state.search, doc: state.jobDoc, filter: state.jobFilter, stage: state.jobStage, history: state.history, view: state.jobView });
     else if (parsed.path.startsWith('/kerja/')) html = V.jobDetail(parsed.path.split('/')[2], state.detailTab);
     else if (parsed.path === '/kehadiran') html = V.attendancePage();
     else if (parsed.path === '/invois') html = V.invoicesPage({ search: state.invSearch, filter: state.invFilter });
     else if (parsed.path.startsWith('/invois/')) html = V.invoiceDetail(parsed.path.split('/')[2]);
+    else if (parsed.path === '/anggaran') { state.estimateId = null; html = global.Estimates.listPage(); }
+    else if (parsed.path.startsWith('/anggaran/')) { state.estimateId = parsed.path.split('/')[2]; if (previous !== parsed.raw) state.diagramView = 'depan'; html = global.Estimates.detailPage(state.estimateId); }
     else if (parsed.path === '/feedback') html = V.feedbackPage();
     else if (parsed.path === '/tetapan') html = V.settingsPage(state.settingsTab);
     else html = V.dashboard(S.session().role);
     const active = document.activeElement, activeId = active && active.id, selection = active && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
     const view = document.getElementById('view');
     view.innerHTML = html;
+    if (state.estimateId) global.EstimatesUI.mountDiagram();
     view.classList.toggle('view-enter', previous !== parsed.raw);
     if (previous === parsed.raw && activeId && document.getElementById(activeId)) {
       const next = document.getElementById(activeId); next.focus({ preventScroll: true });
@@ -258,14 +266,16 @@
     else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => U.toast('Ringkasan invois disalin', 'ok'));
     else U.toast(text, 'ok');
   }
-  function jobQuery() { return `?view=${state.jobView}${state.history ? '&history=1' : ''}`; }
+  function jobQuery() { return `?view=${state.jobView}${state.history ? '&history=1' : ''}${state.jobDoc ? '&doc=' + state.jobDoc : ''}`; }
 
   function handleClick(event) {
     const route = event.target.closest('[data-route]');
     if (route) { event.preventDefault(); U.closeSheet(); routeTo(route.dataset.route); return; }
     const job = event.target.closest('[data-open-job]'); if (job) { U.closeSheet(); routeTo('#/kerja/' + job.dataset.openJob); return; }
+    if (global.EstimatesUI.handleClick(event)) return;
     const invoice = event.target.closest('[data-open-invoice]'); if (invoice) { U.closeSheet(); routeTo('#/invois/' + invoice.dataset.openInvoice); return; }
     if (event.target.closest('[data-back]')) { event.preventDefault(); const current = parseHash(); routeTo(current.path.startsWith('/invois/') ? '#/invois' : current.path.startsWith('/kerja/') ? '#/kerja' : state.lastRoute || '#/'); return; }
+    const docTab = event.target.closest('[data-doc-tab]'); if (docTab) { clearTimeout(renderTimer); const id = docTab.dataset.docTab; routeTo(id === 'done' ? '#/kerja?history=1&view=list' : `#/kerja?view=${state.jobView}${id === 'all' ? '' : '&doc=' + id}`); return; }
     const filter = event.target.closest('[data-job-filter]'); if (filter) { clearTimeout(renderTimer); const value = filter.dataset.jobFilter; routeTo(`#/kerja${jobQuery()}${value === 'all' ? '' : `&filter=${value}`}`); return; }
     const view = event.target.closest('[data-job-view]'); if (view) { routeTo(`#/kerja?view=${view.dataset.jobView}${state.history ? '&history=1' : ''}`); return; }
     const invoiceFilter = event.target.closest('[data-invoice-filter]'); if (invoiceFilter) { routeTo(invoiceFilter.dataset.invoiceFilter === 'unpaid' ? '#/invois?filter=unpaid' : '#/invois'); return; }
@@ -274,6 +284,7 @@
     const loginRole = event.target.closest('[data-login-role]'); if (loginRole) { state.loginRole = loginRole.dataset.loginRole; rerender(); return; }
     const action = event.target.closest('[data-action]'); if (!action) return;
     const name = action.dataset.action, id = action.dataset.id;
+    if (global.EstimatesUI.handleAction(name, id, action)) return;
     switch (name) {
       case 'role-switch': openRoleSheet(); break;
       case 'new-job': openNewJobSheet(); break;
@@ -312,6 +323,7 @@
     }
   }
   function handleInput(event) {
+    if (global.EstimatesUI.handleInput(event)) return;
     const value = String(event.target.value);
     if (event.target.id === 'job-search' || event.target.id === 'sidebar-job-search') { state.search = value; if (parseHash().path !== '/kerja') routeTo('#/kerja'); else if (!value.trim()) rerender(); else rerender(180); }
     if (event.target.id === 'invoice-search') { state.invSearch = value; rerender(180); }
@@ -324,7 +336,7 @@
   }
   function handleKeydown(event) {
     if (event.key === 'Escape') U.closeSheet();
-    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('tr[data-open-job], tr[data-open-invoice]')) { event.preventDefault(); event.target.click(); }
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('tr[data-open-job], tr[data-open-invoice], tr[data-open-estimate]')) { event.preventDefault(); event.target.click(); }
   }
   /* Smooth refresh: fade the shell, reload, and come back to the same route. Never while a dialog or text field is in use. */
   function smoothReload() {
@@ -364,6 +376,7 @@
   }
   function init() {
     S.load(); applyTheme();
+    global.EstimatesUI.init({ rerender, route: routeTo, state });
     window.addEventListener('hashchange', render);
     document.addEventListener('click', handleClick);
     document.addEventListener('input', handleInput);

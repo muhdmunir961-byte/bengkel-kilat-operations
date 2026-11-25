@@ -279,7 +279,8 @@
       feedback,
       photos,
       session: { staffId: 'st_owner', role: 'owner', customerJobId: jobs[4].id, authenticated: false },
-      settings: { theme: 'light', notifications: true, sstEnabled: true, version: SETTINGS_VERSION }
+      estimates: seedEstimates(),
+      settings: { theme: 'light', notifications: true, sstEnabled: true, customParts: [], version: SETTINGS_VERSION }
     };
   }
 
@@ -336,6 +337,8 @@
     }
     if (!['light', 'dark', 'auto'].includes(settings.theme)) settings.theme = 'light';
     if (data.workshop && /^(Bengkel Kilat|BJM WORKSHOP)$/.test(data.workshop.name)) data.workshop.name = 'BJM-WORKSHOP';
+    if (!Array.isArray(data.estimates)) data.estimates = seedEstimates();
+    if (!Array.isArray(settings.customParts)) settings.customParts = [];
     if (!data.session) data.session = { staffId: 'st_owner', role: 'owner', customerJobId: (data.jobs[4] || data.jobs[0] || {}).id };
     if (typeof data.session.authenticated !== 'boolean') data.session.authenticated = false;
     settings.version = SETTINGS_VERSION;
@@ -509,9 +512,88 @@
     return { present, late, hours: Math.round(hours * 10) / 10, rows };
   }
 
+  // ---------- estimates (sebut harga: BUKAN invois, tidak masuk baki belum bayar) ----------
+  const EST_STATUS = { draf: 'DRAF', menunggu: 'MENUNGGU KELULUSAN', diluluskan: 'DILULUSKAN', ditolak: 'DITOLAK', ditukar: 'DITUKAR KE INVOIS' };
+  const EST_CATEGORIES = {
+    body: { label: 'Body Labor', kind: 'upah' },
+    paint: { label: 'Paint Labor', kind: 'upah' },
+    parts: { label: 'Parts', kind: 'bahagian' },
+    sublet: { label: 'Sublet', kind: 'lain' }
+  };
+  const EST_VIEWS = ['depan', 'belakang', 'kiri', 'kanan', 'atas'];
+  const EST_PARTS = ['Bumper Depan', 'Bumper Belakang', 'Bonet', 'Bumbung', 'Pintu Depan Kiri', 'Pintu Depan Kanan', 'Pintu Belakang Kiri', 'Pintu Belakang Kanan', 'Fender Kiri', 'Fender Kanan', 'Boot / Tailgate', 'Cermin Depan', 'Cermin Belakang', 'Cermin Sisi', 'Lampu Depan', 'Lampu Belakang', 'Grille', 'Side Skirt'];
+  const EST_DAMAGE = ['Kemek', 'Calar', 'Karat', 'Pecah', 'Patah', 'Cat Pudar', 'Kemek + Calar'];
+  const EST_WORK = ['Ketuk & Simen', 'Cat Baru', 'Tukar Baru', 'Polish', 'Repair', 'Touch Up'];
+  const EST_SEVERITY = { ringan: 'Ringan', sederhana: 'Sederhana', teruk: 'Teruk' };
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const digits = (v) => String(v || '').replace(/\D/g, '');
+  const editable = (est) => Boolean(est) && (est.status === 'draf' || est.status === 'menunggu');
+  const findEst = (s, id) => (s.estimates || []).find((e) => e.id === id) || null;
+
+  function nextNumber(values, prefix, first) {
+    const max = values.reduce((m, v) => { const n = parseInt(digits(v), 10); return n > m ? n : m; }, first - 1);
+    return prefix + (max + 1);
+  }
+
+  function estimateTotals(est) {
+    const sums = { body: 0, paint: 0, parts: 0, sublet: 0 };
+    ((est && est.items) || []).forEach((it) => {
+      const key = sums[it.category] !== undefined ? it.category : 'parts';
+      sums[key] += (Number(it.qty) || 0) * (Number(it.price) || 0);
+    });
+    const subtotal = sums.body + sums.paint + sums.parts + sums.sublet;
+    const pct = Math.max(0, Number(est && est.sstPercent) || 0);
+    const sst = round2(subtotal * pct / 100);
+    return { body: round2(sums.body), paint: round2(sums.paint), parts: round2(sums.parts), sublet: round2(sums.sublet), subtotal: round2(subtotal), pct, sst, total: round2(subtotal + sst) };
+  }
+
+  function itemFromPin(pin) {
+    return { id: uid('it'), pinId: pin.id, desc: pin.part, damageType: pin.damageType, workType: pin.workType, category: pin.category, qty: 1, price: Number(pin.price) || 0 };
+  }
+
+  function seedEstimates() {
+    const created = addDays(startOfDay(new Date()), -1);
+    const pins = [
+      { id: 'pn_seed1', view: 'depan', x: 50, y: 78, part: 'Bumper Depan', damageType: 'Kemek', workType: 'Ketuk & Simen', category: 'body', severity: 'teruk', note: 'Kemek teruk di bahagian tengah, perlu dirapatkan semula.', price: 1180 },
+      { id: 'pn_seed2', view: 'kiri', x: 52, y: 58, part: 'Pintu Kiri', damageType: 'Calar', workType: 'Cat Baru', category: 'paint', severity: 'sederhana', note: 'Calar dalam sepanjang pintu.', price: 450 },
+      { id: 'pn_seed3', view: 'kiri', x: 66, y: 46, part: 'Clear coat 2K (1L)', damageType: 'Cat Pudar', workType: 'Cat Baru', category: 'parts', severity: 'ringan', note: '', price: 180 }
+    ];
+    return [{
+      id: 'EST-2409',
+      customer: { name: 'Ms. Sarah Lim', phone: '017-448 2201' },
+      vehicle: { plate: 'JRS 4419', make: 'Honda', model: 'Civic', colour: 'Platinum White', chassis: '', mileage: '' },
+      pins, items: pins.map(itemFromPin), customImages: {}, sstPercent: 6, status: 'menunggu',
+      decision: '', customerSignName: '', signDate: '', ownerSignName: 'Hairul Anuar',
+      signatureCustomer: null, signatureOwner: null,
+      createdAt: created.toISOString(), validUntil: addDays(created, 7).toISOString(),
+      jobId: null, invoiceId: null
+    }];
+  }
+
+  function estimates() {
+    return (get().estimates || []).slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+  function estimateById(id) { return (get().estimates || []).find((e) => e.id === id) || null; }
+  function estimatesForSession() {
+    const session = get().session;
+    if (session.role !== 'customer') return estimates();
+    const job = jobById(session.customerJobId);
+    return estimates().filter((e) => e.status !== 'draf' && job && (e.jobId === job.id || (digits(e.customer.phone) && digits(e.customer.phone) === digits(job.phone))));
+  }
+  function estimateParts() { return EST_PARTS.concat(get().settings.customParts || []); }
+  function jobDocState(job) {
+    const inv = invoiceByJob(job.id);
+    const est = (get().estimates || []).find((e) => e.jobId === job.id);
+    if (est && est.status !== 'ditukar') return 'est';
+    if (inv && (inv.total > 0 || est)) return 'inv';
+    return est ? 'est' : 'none';
+  }
+
   // ---------- mutations ----------
   const api = {
     STAGES, STAGE_IDS, ROLES,
+    EST_STATUS, EST_CATEGORIES, EST_VIEWS, EST_DAMAGE, EST_WORK, EST_SEVERITY,
+    estimateTotals, estimates, estimateById, estimatesForSession, estimateParts, jobDocState,
     money, moneyShort, invoiceSubtotal, invoiceTotal,
     dateKey, addDays, daysBetween, startOfDay, uid,
     load, save, reset,
@@ -755,6 +837,222 @@
 
     setSetting(key, value) {
       return transact((s) => { s.settings[key] = value; return s.settings; });
+    },
+
+    // ----- estimates -----
+    createEstimate(data) {
+      return transact((s) => {
+        const now = new Date(), me = s.staff.find((m) => m.id === s.session.staffId);
+        const est = {
+          id: nextNumber(s.estimates.map((e) => e.id), 'EST-', 2409),
+          customer: { name: String(data.customer || '').trim(), phone: String(data.phone || '').trim() },
+          vehicle: { plate: String(data.plate || '').toUpperCase().trim(), make: data.make || '', model: data.model || '', colour: data.colour || '', chassis: '', mileage: '' },
+          pins: [], items: [], customImages: {}, sstPercent: 6, status: 'draf',
+          decision: '', customerSignName: '', signDate: '', ownerSignName: me ? me.name : '',
+          signatureCustomer: null, signatureOwner: null,
+          createdAt: now.toISOString(), validUntil: addDays(now, 7).toISOString(), jobId: null, invoiceId: null
+        };
+        s.estimates.push(est);
+        return est;
+      });
+    },
+
+    addEstimatePin(estId, view, x, y) {
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!editable(est) || !EST_VIEWS.includes(view)) return null;
+        const pin = { id: uid('pn'), view, x: round2(x), y: round2(y), part: '', damageType: '', workType: '', category: 'body', severity: 'sederhana', note: '', price: 0 };
+        est.pins.push(pin);
+        return pin;
+      });
+    },
+
+    moveEstimatePin(estId, pinId, x, y) {
+      return transact((s) => {
+        const est = findEst(s, estId), pin = editable(est) && est.pins.find((p) => p.id === pinId);
+        if (!pin) return null;
+        pin.x = round2(Math.max(1, Math.min(99, x))); pin.y = round2(Math.max(1, Math.min(99, y)));
+        return pin;
+      });
+    },
+
+    saveEstimatePin(estId, pinId, data) {
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!editable(est)) return null;
+        const pin = est.pins.find((p) => p.id === pinId), part = String(data.part || '').trim();
+        if (!pin || !part) return null;
+        Object.assign(pin, {
+          part, damageType: data.damageType || '', workType: data.workType || '',
+          category: EST_CATEGORIES[data.category] ? data.category : 'body',
+          severity: EST_SEVERITY[data.severity] ? data.severity : 'sederhana',
+          note: String(data.note || '').trim(), price: Math.max(0, Number(data.price) || 0)
+        });
+        const item = est.items.find((i) => i.pinId === pinId);
+        if (!item) est.items.push(itemFromPin(pin));
+        else Object.assign(item, { desc: pin.part, damageType: pin.damageType, workType: pin.workType, category: pin.category, price: pin.price });
+        return pin;
+      });
+    },
+
+    removeEstimatePin(estId, pinId) {
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!editable(est)) return false;
+        est.pins = est.pins.filter((p) => p.id !== pinId);
+        est.items = est.items.filter((i) => i.pinId !== pinId);
+        return true;
+      });
+    },
+
+    addEstimateItem(estId, data) {
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!editable(est)) return null;
+        const item = { id: uid('it'), pinId: null, desc: String(data.desc || '').trim(), damageType: data.damageType || '', workType: data.workType || '', category: EST_CATEGORIES[data.category] ? data.category : 'parts', qty: Math.max(0, Number(data.qty) || 1), price: Math.max(0, Number(data.price) || 0) };
+        est.items.push(item);
+        return item;
+      });
+    },
+
+    updateEstimateItem(estId, itemId, patch) {
+      return transact((s) => {
+        const est = findEst(s, estId), item = editable(est) && est.items.find((i) => i.id === itemId);
+        if (!item) return null;
+        const clean = {};
+        ['desc', 'damageType', 'workType'].forEach((k) => { if (k in patch) clean[k] = String(patch[k] == null ? '' : patch[k]); });
+        if ('category' in patch && EST_CATEGORIES[patch.category]) clean.category = patch.category;
+        if ('qty' in patch) clean.qty = Math.max(0, Number(patch.qty) || 0);
+        if ('price' in patch) clean.price = Math.max(0, Number(patch.price) || 0);
+        Object.assign(item, clean);
+        const pin = item.pinId && est.pins.find((p) => p.id === item.pinId);
+        if (pin) {
+          if ('price' in clean) pin.price = clean.price;
+          if ('desc' in clean) pin.part = clean.desc;
+          ['damageType', 'workType', 'category'].forEach((k) => { if (k in clean) pin[k] = clean[k]; });
+        }
+        return item;
+      });
+    },
+
+    removeEstimateItem(estId, itemId) {
+      return transact((s) => {
+        const est = findEst(s, estId), item = editable(est) && est.items.find((i) => i.id === itemId);
+        if (!item) return false;
+        est.items = est.items.filter((i) => i.id !== itemId);
+        if (item.pinId) est.pins = est.pins.filter((p) => p.id !== item.pinId);
+        return true;
+      });
+    },
+
+    setEstimateField(estId, path, value) {
+      const allowed = ['customer.name', 'customer.phone', 'vehicle.plate', 'vehicle.make', 'vehicle.model', 'vehicle.colour', 'vehicle.chassis', 'vehicle.mileage', 'sstPercent', 'validUntil', 'ownerSignName', 'customerSignName', 'signDate'];
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!editable(est) || !allowed.includes(path)) return null;
+        const parts = path.split('.');
+        if (parts.length === 2) est[parts[0]][parts[1]] = String(value == null ? '' : value);
+        else est[path] = path === 'sstPercent' ? Math.max(0, Math.min(100, Number(value) || 0)) : String(value == null ? '' : value);
+        return est;
+      });
+    },
+
+    setEstimateImage(estId, view, dataUrl) {
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!editable(est) || !EST_VIEWS.includes(view)) return null;
+        if (dataUrl) est.customImages[view] = dataUrl; else delete est.customImages[view];
+        return est;
+      });
+    },
+
+    setEstimateSignature(estId, who, dataUrl) {
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!est || !['customer', 'owner'].includes(who) || !(editable(est) || est.status === 'diluluskan')) return null;
+        est[who === 'customer' ? 'signatureCustomer' : 'signatureOwner'] = dataUrl || null;
+        return est;
+      });
+    },
+
+    addCustomPart(name) {
+      return transact((s) => {
+        const clean = String(name || '').trim();
+        if (!clean) return null;
+        const known = EST_PARTS.concat(s.settings.customParts);
+        if (!known.some((p) => p.toLowerCase() === clean.toLowerCase())) s.settings.customParts.push(clean);
+        return clean;
+      });
+    },
+
+    sendEstimate(estId) {
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!est || est.status !== 'draf' || !est.items.length) return null;
+        est.status = 'menunggu';
+        return est;
+      });
+    },
+
+    approveEstimate(estId, opts) {
+      opts = opts || {};
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!est || !['draf', 'menunggu'].includes(est.status) || !est.items.length) return null;
+        const name = String(opts.name || est.customerSignName || est.customer.name || '').trim();
+        est.status = 'diluluskan';
+        est.decision = 'setuju';
+        est.customerSignName = name;
+        est.signDate = est.signDate || dateKey(new Date());
+        const existing = s.jobs.find((j) => j.estimateId === est.id);
+        if (!existing) {
+          const seq = s.jobs.length + 1;
+          const job = {
+            id: uid('job'), ref: 'BK-24' + pad(seq), plate: est.vehicle.plate, make: est.vehicle.make, model: est.vehicle.model,
+            colour: est.vehicle.colour || 'Tidak dinyatakan', colourHex: colourToHex(est.vehicle.colour),
+            customer: est.customer.name, phone: est.customer.phone,
+            damage: est.items.map((i) => i.desc).filter(Boolean).slice(0, 4).join(', '),
+            stage: 0, receivedAt: new Date().toISOString(), dueAt: addDays(new Date(), 14).toISOString(), closedAt: null,
+            techId: null, insurer: null, claimNo: null, notes: 'Dibuka daripada ' + est.id, parts: [], labourHours: 0, estimateId: est.id,
+            stageLog: [{ stage: 'terima', at: new Date().toISOString(), by: s.session.staffId, note: 'Job card dibuka daripada anggaran ' + est.id }]
+          };
+          s.jobs.push(job);
+          est.jobId = job.id;
+        }
+        return est;
+      });
+    },
+
+    rejectEstimate(estId, reason) {
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!est || !['draf', 'menunggu'].includes(est.status)) return null;
+        est.status = 'ditolak'; est.decision = 'tidak'; est.rejectReason = String(reason || '').trim();
+        return est;
+      });
+    },
+
+    convertEstimateToInvoice(estId) {
+      return transact((s) => {
+        const est = findEst(s, estId);
+        if (!est || est.status !== 'diluluskan' || est.invoiceId) return null;
+        const job = s.jobs.find((j) => j.id === est.jobId);
+        if (!job) return null;
+        const inv = {
+          id: uid('inv'), no: nextNumber(s.invoices.map((i) => i.no).concat(s.estimates.map((e) => e.invoiceNo || '')), 'INV-', 2410),
+          jobId: job.id, estimateId: est.id, issuedAt: new Date().toISOString(), dueAt: addDays(new Date(), 21).toISOString(),
+          items: est.items.map((i) => ({ id: uid('it'), name: [i.desc, i.workType].filter(Boolean).join(' — '), kind: EST_CATEGORIES[i.category].kind, qty: i.qty, price: i.price })),
+          labourHours: 0, ratePerHour: 45, discount: 0, taxRate: (Number(est.sstPercent) || 0) / 100,
+          depositPaid: 0, paid: 0, status: 'unpaid', method: 'bank',
+          diagram: { pins: JSON.parse(JSON.stringify(est.pins)), customImages: Object.assign({}, est.customImages) },
+          signatureCustomer: est.signatureCustomer, signatureOwner: est.signatureOwner, total: 0
+        };
+        inv.total = invoiceTotal(inv);
+        s.invoices = s.invoices.filter((i) => !(i.jobId === job.id && i.total === 0 && !i.estimateId));
+        s.invoices.push(inv);
+        est.status = 'ditukar'; est.invoiceId = inv.id; est.invoiceNo = inv.no;
+        return inv;
+      });
     }
   };
 
