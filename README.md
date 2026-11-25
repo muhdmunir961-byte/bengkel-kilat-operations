@@ -2,12 +2,16 @@
 
 A light operations workspace PWA for a Malaysian body & paint workshop. The static, no-build frontend supports desktop rail/sidebar navigation and mobile bottom navigation.
 
-## Workspace revamp · 2025.2
+## Workspace revamp · 2025.3
 
-- Four-KPI overview with recent document cards, all-jobs table, activity, revenue, technician load and photo storage.
+- Role-based demo login for Owner, Admin, Juruteknik and Pelanggan with role PINs.
+- Single workspace sidebar; no duplicated rail navigation.
+- Four-KPI overview with user greeting, company banner, recent jobs, all-jobs table, activity, revenue, technician load and photo storage.
 - Five-column Board/List job workflow, mapping all nine original stages without deleting them.
 - Tabbed job details with customer/vehicle, project stages, persistent comments, history, photos and invoice/payment access.
 - Versioned settings migration forces light once for legacy users; new light/dark/system choices persist afterwards.
+- Custom confirmation sheets for clock in/out, destructive invoice actions, logout and demo reset.
+- User profile with photo upload, team cards with attendance status, feedback/rating views and process-photo upload.
 - Versioned service worker with network-first HTML/CSS/JS, old-cache cleanup, immediate activation and guarded reload.
 - `_headers` prevents CDN caching of the HTML, service worker, CSS and JavaScript.
 

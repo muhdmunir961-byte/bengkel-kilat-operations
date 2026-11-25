@@ -2,8 +2,8 @@
 (function (global) {
   'use strict';
   const S = global.Store, U = global.UI, V = global.Views;
-  const APP_VERSION = '2025.2';
-  const state = { route: '', search: '', invSearch: '', jobFilter: null, jobStage: null, jobView: 'board', detailTab: 'details', history: false, invFilter: null, settingsTab: 'general', lastRoute: '#/' };
+  const APP_VERSION = '2025.3';
+  const state = { route: '', search: '', invSearch: '', jobFilter: null, jobStage: null, jobView: 'board', detailTab: 'details', history: false, invFilter: null, settingsTab: 'general', lastRoute: '#/', loginRole: 'owner' };
   let renderTimer = null, deferredInstall = null, searchTimer = null;
 
   function parseHash() {
@@ -55,11 +55,6 @@
       ['/feedback', 'star', 'Feedback']
     ];
   }
-  function renderRail(parsed) {
-    const role = S.session().role, section = currentSection(parsed.path);
-    const items = role === 'customer' ? navigation().filter((item) => item[2] !== 'Feedback') : navigation().filter((item, index) => index !== 2);
-    document.getElementById('global-rail').innerHTML = `<button class="rail-logo" data-route="#/" aria-label="Bengkel Kilat overview">${U.icon('bolt')}</button>${items.map(([path, icon, label]) => `<button class="rail-item ${section === path || (path === '/' && section === '/') ? 'is-active' : ''}" data-route="#${path}" data-tooltip="${U.esc(label)}" aria-label="${U.esc(label)}" aria-current="${section === path ? 'page' : 'false'}">${U.icon(icon)}</button>`).join('')}<span class="rail-spacer"></span>${role !== 'customer' ? `<button class="rail-item rail-help ${section === '/tetapan' ? 'is-active' : ''}" data-route="#/tetapan" data-tooltip="Settings" aria-label="Settings">${U.icon('settings')}</button>` : ''}`;
-  }
   function renderSidebar(parsed) {
     const role = S.session().role, section = currentSection(parsed.path), session = S.session(), staff = S.staffById(session.staffId);
     const nav = navigation();
@@ -73,25 +68,38 @@
       <nav class="sidebar-nav" aria-label="Workspace">${nav.map(([path, icon, label]) => { const selected = path === '/kerja' ? section === '/kerja' && state.jobView === 'board' : path === '/kerja?view=list' ? section === '/kerja' && state.jobView === 'list' : section === path || (path === '/' && section === '/'); return `<button class="sidebar-item ${selected ? 'is-active' : ''}" data-route="#${path}" aria-current="${selected ? 'page' : 'false'}">${U.icon(icon)}<span>${U.esc(label)}</span>${path === '/kerja' ? `<span class="sidebar-count">${active}</span>` : ''}</button>`; }).join('')}</nav>
       <section class="sidebar-section"><h2 class="sidebar-label">Shortcuts</h2><div class="sidebar-nav"><button class="sidebar-item" data-action="new-job">${U.icon('plus')}<span>New Job</span></button><button class="sidebar-item" data-route="#/invois?filter=unpaid">${U.icon('receipt')}<span>Pending Payments</span><span class="sidebar-count">${S.get().invoices.filter((invoice) => invoice.status !== 'paid').length}</span></button><button class="sidebar-item" data-route="#/tetapan?tab=staff">${U.icon('users')}<span>Staff</span></button></div></section>
       <section class="sidebar-section"><h2 class="sidebar-label">Content</h2><div class="input-group" style="margin:0 5px 8px">${U.icon('search')}<input class="input" id="sidebar-job-search" value="${U.esc(state.search)}" placeholder="Filter jobs…" aria-label="Filter jobs" style="min-height:36px;font-size:12px"></div><div class="sidebar-nav"><button class="sidebar-item" data-route="#/kerja">${U.icon('jobs')}<span>Active jobs</span><span class="sidebar-count">${active}</span></button><button class="sidebar-item" data-route="#/kerja?history=1&view=list">${U.icon('checkCircle')}<span>Completed jobs</span><span class="sidebar-count">${completed}</span></button><button class="sidebar-item" data-route="#/tetapan">${U.icon('settings')}<span>Settings</span></button></div></section>
-      <div class="sidebar-spacer"></div><button class="sidebar-user" data-action="role-switch">${U.avatar(staff ? staff.name : 'Pengguna', 'avatar-sm')}<span class="grow"><span class="sidebar-user-name">${U.esc(staff ? staff.name : 'Pengguna')}</span><span class="sidebar-user-role">${U.esc((S.ROLES[session.role] || S.ROLES.owner).label)} · Tukar peranan</span></span>${U.icon('chevronD')}</button>`;
+      <div class="sidebar-spacer"></div><button class="sidebar-user" data-action="role-switch">${U.avatar(staff ? staff.name : 'Pengguna', 'avatar-sm', staff && staff.photoDataUrl)}<span class="grow"><span class="sidebar-user-name">${U.esc(staff ? staff.name : 'Pengguna')}</span><span class="sidebar-user-role">${U.esc((S.ROLES[session.role] || S.ROLES.owner).label)} · Tukar peranan</span></span>${U.icon('chevronD')}</button>`;
   }
   function renderTopbar(parsed) {
-    const session = S.session(), staff = S.staffById(session.staffId), title = titleFor(parsed.path);
-    document.getElementById('topbar').innerHTML = `<button class="mobile-brand" data-route="#/" aria-label="Bengkel Kilat overview"><span class="brand-mark">${U.icon('car')}</span><span class="brand-name">Bengkel Kilat</span></button><div class="topbar-breadcrumb"><span>Bengkel Kilat</span>${U.icon('chevronR')}<strong>${U.esc(title)}</strong></div><span class="topbar-spacer"></span><form class="global-search" id="global-search-form" role="search">${U.icon('search')}<input class="input" id="global-search" value="${U.esc(state.search)}" placeholder="Search jobs, plates, customers…" aria-label="Global search"></form><div class="topbar-actions"><button class="topbar-icon mobile-topbar-action" data-action="global-search" aria-label="Search">${U.icon('search')}</button><button class="topbar-icon" data-action="show-notifications" aria-label="Notifications">${U.icon('bell')}${S.get().settings.notifications && S.kpis().overdue ? '<span class="notification-dot"></span>' : ''}</button><button class="topbar-icon mobile-topbar-action" data-action="role-switch" aria-label="Switch role">${U.icon('user')}</button><button class="topbar-avatar hide-sm" data-action="role-switch" aria-label="Akaun ${U.esc(staff ? staff.name : '')}">${U.avatar(staff ? staff.name : 'Pengguna', 'avatar-sm')}</button></div>`;
+    const session = S.session(), customerJob = S.jobById(session.customerJobId), staff = session.role === 'customer' ? { name: customerJob ? customerJob.customer : 'Pelanggan', photoDataUrl: null } : S.staffById(session.staffId), title = titleFor(parsed.path);
+    document.getElementById('topbar').innerHTML = `<button class="mobile-brand" data-route="#/" aria-label="Bengkel Kilat overview"><span class="brand-mark">${U.icon('car')}</span><span class="brand-name">Bengkel Kilat</span></button><div class="topbar-breadcrumb"><span>Bengkel Kilat</span>${U.icon('chevronR')}<strong>${U.esc(title)}</strong></div><span class="topbar-spacer"></span><form class="global-search" id="global-search-form" role="search">${U.icon('search')}<input class="input" id="global-search" value="${U.esc(state.search)}" placeholder="Search jobs, plates, customers…" aria-label="Global search"></form><div class="topbar-actions"><button class="topbar-icon mobile-topbar-action" data-action="global-search" aria-label="Search">${U.icon('search')}</button><button class="topbar-icon" data-action="show-notifications" aria-label="Notifications">${U.icon('bell')}${S.get().settings.notifications && S.kpis().overdue ? '<span class="notification-dot"></span>' : ''}</button><button class="topbar-icon mobile-topbar-action" data-action="role-switch" aria-label="Switch role">${U.icon('user')}</button><button class="topbar-avatar hide-sm" data-action="role-switch" aria-label="Akaun ${U.esc(staff ? staff.name : '')}">${U.avatar(staff ? staff.name : 'Pengguna', 'avatar-sm', staff && staff.photoDataUrl)}</button></div>`;
   }
   function renderTabbar(parsed) {
     const role = S.session().role, section = currentSection(parsed.path);
     const items = role === 'customer' ? [['/', 'home', 'Overview'], ['/kerja/' + S.session().customerJobId, 'jobs', 'My vehicle'], ['/invois', 'invoice', 'Invoices'], ['/tetapan', 'user', 'Account']] : [['/', 'home', 'Overview'], ['/kerja', 'grid', 'Jobs'], ['/kehadiran', 'clock', 'Attendance'], ['/invois', 'invoice', 'Invoices'], ['/tetapan', 'settings', 'More']];
     document.getElementById('tabbar').innerHTML = items.map(([path, icon, label]) => { const selected = section === path || (path === '/' && section === '/') || (path === '/tetapan' && section === '/feedback'); return `<button class="tab ${selected ? 'is-active' : ''}" data-route="#${path}" aria-current="${selected ? 'page' : 'false'}">${U.icon(icon)}<span>${U.esc(label)}</span></button>`; }).join('');
   }
+  function renderLoggedOut(parsed) {
+    document.querySelector('.app').classList.add('is-logged-out');
+    document.getElementById('workspace-sidebar').innerHTML = '';
+    document.getElementById('topbar').innerHTML = '';
+    document.getElementById('tabbar').innerHTML = '';
+    const view = document.getElementById('view');
+    view.innerHTML = V.loginPage(state.loginRole);
+    view.classList.toggle('view-enter', state.route !== parsed.raw);
+    state.route = parsed.raw;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
   function render() {
     const parsed = parseHash(), previous = state.route;
+    if (!S.session().authenticated) { renderLoggedOut(parsed); return; }
+    document.querySelector('.app').classList.remove('is-logged-out');
     state.route = parsed.raw;
     if (previous && previous !== parsed.raw) state.lastRoute = previous;
     if (S.session().role === 'customer') {
       const ownJob = '/kerja/' + S.session().customerJobId;
       const ownInvoice = S.get().invoices.filter((invoice) => invoice.jobId === S.session().customerJobId).map((invoice) => '/invois/' + invoice.id);
-      const allowed = parsed.path === '/' || parsed.path === '/invois' || ownInvoice.includes(parsed.path) || parsed.path === ownJob || parsed.path === '/tetapan';
+      const allowed = parsed.path === '/' || parsed.path === '/invois' || ownInvoice.includes(parsed.path) || parsed.path === ownJob || parsed.path === '/feedback' || parsed.path === '/tetapan';
       if (!allowed) { routeTo('#/'); return; }
     }
     if (parsed.path === '/kerja') {
@@ -104,7 +112,7 @@
     if (parsed.path.startsWith('/kerja/')) state.detailTab = parsed.query.tab || 'details';
     if (parsed.path === '/invois') state.invFilter = parsed.query.filter || null;
     if (parsed.path === '/tetapan') state.settingsTab = parsed.query.tab || 'general';
-    renderRail(parsed); renderSidebar(parsed); renderTopbar(parsed); renderTabbar(parsed);
+    renderSidebar(parsed); renderTopbar(parsed); renderTabbar(parsed);
     let html;
     if (parsed.path === '/' || parsed.path === '') html = V.dashboard(S.session().role);
     else if (parsed.path === '/kerja') html = V.jobsPage({ search: state.search, filter: state.jobFilter, stage: state.jobStage, history: state.history, view: state.jobView });
@@ -127,9 +135,31 @@
   }
   function rerender(delay) { clearTimeout(renderTimer); if (delay) renderTimer = setTimeout(render, delay); else render(); }
 
+  function confirmSheet(options) {
+    U.sheet({
+      title: options.title,
+      sub: options.sub || 'Semak semula sebelum meneruskan.',
+      body: `<div class="confirm-layout"><span class="confirm-icon ${options.danger ? 'is-danger' : ''}">${U.icon(options.danger ? 'alert' : 'checkCircle')}</span><div><strong class="small">${U.esc(options.message || options.title)}</strong><p class="small muted mt-2">${U.esc(options.detail || 'Tindakan ini akan disimpan serta-merta.')}</p></div></div>`,
+      foot: `<button class="btn btn-ghost" data-sheet-close>Batal</button><button class="btn ${options.danger ? 'btn-danger' : 'btn-primary'}" data-act="confirm-action">${U.esc(options.confirm || 'Ya, teruskan')}</button>`,
+      onAct(action) { if (action === 'confirm-action') { U.closeSheet(); options.onConfirm(); } }
+    });
+  }
+  function completeLogin(role) {
+    const staff = S.get().staff.find((member) => member.role === role) || S.get().staff[0];
+    S.setSession({ authenticated: true, role, staffId: role === 'customer' ? '' : staff.id });
+    state.search = ''; state.invSearch = '';
+    routeTo('#/');
+    U.toast(`Selamat datang, ${S.ROLES[role].short}`, 'ok');
+  }
+  function openProfilePhotoPicker() {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+    input.onchange = () => { const file = input.files && input.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { S.updateStaff(S.session().staffId, { photoDataUrl: reader.result }); rerender(); U.toast('Foto profil dikemas kini', 'ok'); }; reader.readAsDataURL(file); };
+    input.click();
+  }
+
   function openRoleSheet() {
     const session = S.session();
-    const body = `<div class="stack stack-2">${Object.entries(S.ROLES).map(([id, role]) => { const staff = S.get().staff.find((member) => member.role === id), active = session.role === id; return `<button class="list-item panel" data-role-select="${id}">${U.avatar(staff ? staff.name : role.label, active ? 'avatar-accent' : '')}<span class="grow"><span class="list-title">${U.esc(role.label)} ${active ? '<span class="badge badge-accent">Aktif</span>' : ''}</span><span class="list-sub">${staff ? U.esc(staff.name) : 'Akses pelanggan'}</span></span>${U.icon(active ? 'checkCircle' : 'chevronR')}</button>`; }).join('')}</div><p class="small muted mt-4">Penukar peranan ini untuk demonstrasi akses aplikasi.</p>`;
+    const body = `<div class="stack stack-2">${Object.entries(S.ROLES).map(([id, role]) => { const staff = S.get().staff.find((member) => member.role === id), active = session.role === id; return `<button class="list-item panel" data-role-select="${id}">${U.avatar(staff ? staff.name : role.label, active ? 'avatar-accent' : '', staff && staff.photoDataUrl)}<span class="grow"><span class="list-title">${U.esc(role.label)} ${active ? '<span class="badge badge-accent">Aktif</span>' : ''}</span><span class="list-sub">${staff ? U.esc(staff.name) : 'Akses pelanggan'}</span></span>${U.icon(active ? 'checkCircle' : 'chevronR')}</button>`; }).join('')}</div><p class="small muted mt-4">Penukar peranan ini untuk demonstrasi akses aplikasi.</p>`;
     U.sheet({ title: 'Tukar paparan role', sub: 'Lihat aplikasi daripada perspektif berbeza.', body, onMount(el) { el.addEventListener('click', (event) => { const button = event.target.closest('[data-role-select]'); if (!button) return; const role = button.dataset.roleSelect, staff = S.get().staff.find((member) => member.role === role) || S.get().staff.find((member) => member.role === 'admin'); S.setSession({ role, staffId: staff ? staff.id : S.session().staffId }); U.closeSheet(); state.search = ''; state.invSearch = ''; routeTo('#/'); U.toast(`Paparan ${S.ROLES[role].label} aktif`, 'ok'); }); } });
   }
   function openNewJobSheet() {
@@ -234,6 +264,7 @@
     const invoiceFilter = event.target.closest('[data-invoice-filter]'); if (invoiceFilter) { routeTo(invoiceFilter.dataset.invoiceFilter === 'unpaid' ? '#/invois?filter=unpaid' : '#/invois'); return; }
     const settings = event.target.closest('[data-settings-tab]'); if (settings) { routeTo('#/tetapan?tab=' + settings.dataset.settingsTab); return; }
     const tab = event.target.closest('[data-job-tab]'); if (tab) { const jobId = parseHash().path.split('/')[2]; routeTo('#/kerja/' + jobId + '?tab=' + tab.dataset.jobTab); return; }
+    const loginRole = event.target.closest('[data-login-role]'); if (loginRole) { state.loginRole = loginRole.dataset.loginRole; rerender(); return; }
     const action = event.target.closest('[data-action]'); if (!action) return;
     const name = action.dataset.action, id = action.dataset.id;
     switch (name) {
@@ -248,11 +279,11 @@
       case 'add-comment': { const input = document.getElementById('job-comment'); if (!input || !input.value.trim()) { U.toast('Tulis komen dahulu', 'warn'); break; } S.addComment(id, input.value); rerender(); U.toast('Komen ditambah', 'ok'); break; }
       case 'record-payment': openPaymentSheet(id); break;
       case 'add-invoice-item': openAddInvoiceItem(id); break;
-      case 'remove-invoice-item': if (window.confirm('Buang item ini daripada invois?')) { S.removeInvoiceItem(id, action.dataset.item); rerender(); U.toast('Item dibuang', 'ok'); } break;
+      case 'remove-invoice-item': confirmSheet({ title: 'Buang item invois?', message: 'Item ini akan dikeluarkan daripada invois.', detail: 'Jumlah invois akan dikira semula selepas item dibuang.', confirm: 'Buang item', danger: true, onConfirm() { S.removeInvoiceItem(id, action.dataset.item); rerender(); U.toast('Item dibuang', 'ok'); } }); break;
       case 'print-invoice': printInvoice(id); break;
       case 'share-invoice': shareInvoice(id); break;
-      case 'clock-in': S.clockIn(S.session().staffId); rerender(); U.toast('Clock in direkod dengan lokasi bengkel', 'ok'); break;
-      case 'clock-out': S.clockOut(S.session().staffId); rerender(); U.toast('Clock out direkod', 'ok'); break;
+      case 'clock-in': confirmSheet({ title: 'Clock in sekarang?', message: 'Masa masuk dan lokasi bengkel akan direkod.', detail: 'Gunakan peranti di premis bengkel supaya rekod kehadiran kemas.', confirm: 'Clock in', onConfirm() { S.clockIn(S.session().staffId); rerender(); U.toast('Clock in direkod dengan lokasi bengkel', 'ok'); } }); break;
+      case 'clock-out': confirmSheet({ title: 'Clock out sekarang?', message: 'Masa keluar anda akan direkod.', detail: 'Pastikan kerja dan kemas kini job sudah disimpan sebelum keluar.', confirm: 'Clock out', onConfirm() { S.clockOut(S.session().staffId); rerender(); U.toast('Clock out direkod', 'ok'); } }); break;
       case 'attendance-report': exportJson('laporan-kehadiran.json', S.get().attendance); U.toast('Laporan kehadiran dimuat turun', 'ok'); break;
       case 'attendance-all': U.sheet({ title: 'Rekod kehadiran', sub: '30 rekod terakhir', body: `<div class="list">${S.get().attendance.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30).map((record) => { const staff = S.staffById(record.staffId); return `<div class="list-item">${U.avatar(staff ? staff.name : '?', 'avatar-sm')}<div class="grow"><div class="list-title">${U.esc(staff ? staff.name : '')}</div><div class="list-sub">${U.fmtDate(record.date, 'long')}</div></div><span class="mono tiny">${record.clockIn || '—'} – ${record.clockOut || '—'}</span></div>`; }).join('')}</div>` }); break;
       case 'feedback-export': exportCsv(); U.toast('CSV maklum balas dimuat turun', 'ok'); break;
@@ -262,12 +293,13 @@
       case 'notifications': S.setSetting('notifications', !S.get().settings.notifications); rerender(); U.toast(S.get().settings.notifications ? 'Notifikasi dihidupkan' : 'Notifikasi dimatikan', 'ok'); break;
       case 'show-notifications': openNotifications(); break;
       case 'global-search': openGlobalSearch(); break;
-      case 'reset-demo': if (window.confirm('Reset semua data demo kepada keadaan asal?')) { S.reset(); state.search = ''; state.invSearch = ''; applyTheme(); routeTo('#/'); U.toast('Data demo telah direset', 'ok'); } break;
+      case 'reset-demo': confirmSheet({ title: 'Reset data demo?', message: 'Semua perubahan demo akan dibuang.', detail: 'Data asal bengkel akan dimuat semula dan anda perlu login semula.', confirm: 'Reset demo', danger: true, onConfirm() { S.reset(); state.search = ''; state.invSearch = ''; applyTheme(); routeTo('#/'); U.toast('Data demo telah direset', 'ok'); } }); break;
       case 'export-data': exportJson('bengkel-kilat-data.json', S.get()); U.toast('Data JSON dimuat turun', 'ok'); break;
       case 'install-app': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } else U.toast('Gunakan menu pelayar → Tambah ke skrin utama', 'ok'); break;
       case 'add-staff': openStaffSheet(); break;
       case 'edit-staff': openStaffSheet(id); break;
-      case 'logout': S.setSession({ role: 'owner', staffId: 'st_owner' }); routeTo('#/'); U.toast('Kembali ke demo pemilik', 'ok'); break;
+      case 'logout': confirmSheet({ title: 'Log keluar?', message: 'Sesi semasa akan ditutup.', detail: 'Anda perlu memilih peranan dan memasukkan PIN untuk masuk semula.', confirm: 'Log keluar', onConfirm() { S.setSession({ authenticated: false }); routeTo('#/'); } }); break;
+      case 'upload-profile-photo': openProfilePhotoPicker(); break;
       case 'job-filters': U.sheet({ title: 'Quick filters', body: `<div class="stack stack-2"><button class="list-item panel" data-route="#/kerja?filter=attention"><span class="kpi-icon text-warn">${U.icon('alert')}</span><span class="grow"><span class="list-title">Perlu perhatian</span><span class="list-sub">Lewat atau dalam bilik sembur</span></span>${U.icon('chevronR')}</button><button class="list-item panel" data-route="#/kerja?history=1&view=list"><span class="kpi-icon">${U.icon('checkCircle')}</span><span class="grow"><span class="list-title">Completed jobs</span><span class="list-sub">Lihat sejarah serahan</span></span>${U.icon('chevronR')}</button></div>` }); break;
       default: break;
     }
@@ -279,6 +311,7 @@
     if (event.target.id === 'role-select') { const role = event.target.value, staff = S.get().staff.find((member) => member.role === role); S.setSession({ role, staffId: staff ? staff.id : S.session().staffId }); routeTo('#/'); U.toast(`Paparan ${S.ROLES[role].label} aktif`, 'ok'); }
   }
   function handleSubmit(event) {
+    if (event.target.id === 'login-form') { event.preventDefault(); const role = state.loginRole || 'owner', pin = event.target.querySelector('#login-pin').value.trim(); const pins = { owner: '2468', admin: '1357', tech: '1111', customer: '0000' }; if (pin !== pins[role]) { U.toast('PIN tidak sepadan untuk peranan ini', 'bad'); return; } completeLogin(role); }
     if (event.target.id === 'global-search-form') { event.preventDefault(); state.search = document.getElementById('global-search').value.trim(); routeTo('#/kerja'); }
     if (event.target.id === 'comment-form') { event.preventDefault(); const input = event.target.querySelector('#job-comment'); if (input && input.value.trim()) { S.addComment(event.target.dataset.jobId, input.value); rerender(); U.toast('Komen ditambah', 'ok'); } }
   }

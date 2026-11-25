@@ -141,6 +141,8 @@
     const el = openSheetEl;
     if (!el) return;
     openSheetEl = null;
+    el.dataset.closed = '1';
+    el.style.pointerEvents = 'none';
     el.classList.remove('is-open');
     setTimeout(() => el.remove(), 320);
     document.body.style.overflow = '';
@@ -169,6 +171,7 @@
     document.body.style.overflow = 'hidden';
 
     el.addEventListener('click', (e) => {
+      if (el.dataset.closed) return;
       if (e.target.closest('[data-sheet-close]')) { closeSheet(); return; }
       const act = e.target.closest('[data-act]');
       if (act && opts.onAct) opts.onAct(act.dataset.act, act.dataset, el, e);
@@ -283,8 +286,8 @@
     </div>`;
   }
 
-  function avatar(name, cls) {
-    return `<div class="avatar ${cls || ''}">${esc(initials(name))}</div>`;
+  function avatar(name, cls, image) {
+    return `<div class="avatar ${cls || ''}">${image ? `<img src="${esc(image)}" alt="">` : esc(initials(name))}</div>`;
   }
 
   function ring(value, max, size, label) {

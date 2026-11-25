@@ -278,7 +278,7 @@
       attendance,
       feedback,
       photos,
-      session: { staffId: 'st_owner', role: 'owner', customerJobId: jobs[4].id },
+      session: { staffId: 'st_owner', role: 'owner', customerJobId: jobs[4].id, authenticated: false },
       settings: { theme: 'light', notifications: true, sstEnabled: true, version: SETTINGS_VERSION }
     };
   }
@@ -335,6 +335,8 @@
       settings.theme = 'light';
     }
     if (!['light', 'dark', 'auto'].includes(settings.theme)) settings.theme = 'light';
+    if (!data.session) data.session = { staffId: 'st_owner', role: 'owner', customerJobId: (data.jobs[4] || data.jobs[0] || {}).id };
+    if (typeof data.session.authenticated !== 'boolean') data.session.authenticated = false;
     settings.version = SETTINGS_VERSION;
     data.settingsVersion = SETTINGS_VERSION;
     save();
@@ -740,6 +742,14 @@
 
     updateWorkshop(patch) {
       return transact((s) => { Object.assign(s.workshop, patch); return s.workshop; });
+    },
+
+    updateStaff(staffId, patch) {
+      return transact((s) => {
+        const member = s.staff.find((item) => item.id === staffId);
+        if (member) Object.assign(member, patch);
+        return member;
+      });
     },
 
     setSetting(key, value) {
