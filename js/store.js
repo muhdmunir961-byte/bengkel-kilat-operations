@@ -263,11 +263,11 @@
       settingsVersion: SETTINGS_VERSION,
       createdAt: new Date().toISOString(),
       workshop: {
-        name: 'Bengkel Kilat',
+        name: 'BJM WORKSHOP',
         tagline: 'Body & Paint Specialist',
         address: 'Lot 12, Jalan Perindustrian 4, 47100 Puchong, Selangor',
         phone: '03-8065 4412',
-        email: 'admin@bengkelkilat.my',
+        email: 'admin@bjmworkshop.my',
         sst: 'W10-1808-32000184',
         bank: 'Maybank 5140 8822 3311',
         hours: 'Isnin–Sabtu · 8:30 pagi – 6:00 petang'
@@ -335,6 +335,7 @@
       settings.theme = 'light';
     }
     if (!['light', 'dark', 'auto'].includes(settings.theme)) settings.theme = 'light';
+    if (data.workshop && data.workshop.name === 'Bengkel Kilat') data.workshop.name = 'BJM WORKSHOP';
     if (!data.session) data.session = { staffId: 'st_owner', role: 'owner', customerJobId: (data.jobs[4] || data.jobs[0] || {}).id };
     if (typeof data.session.authenticated !== 'boolean') data.session.authenticated = false;
     settings.version = SETTINGS_VERSION;

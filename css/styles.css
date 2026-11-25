@@ -91,8 +91,9 @@ table { width: 100%; border-collapse: collapse; }
 .topbar { position: sticky; top: 0; z-index: 40; min-height: var(--topbar-height); display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .mobile-brand { display: flex; align-items: center; gap: 9px; color: var(--text); min-height: 44px; text-align: left; }
 .mobile-brand .brand-mark { width: 31px; height: 31px; }
-.brand-mark { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--primary); color: #FFFFFF; }
+.brand-mark { width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; flex: none; overflow: hidden; background: #FFFFFF; border: 1px solid var(--border); color: var(--navy); }
 .brand-mark svg { width: 20px; height: 20px; }
+.brand-logo-img { width: 100%; height: 100%; object-fit: cover; object-position: center 48%; transform: scale(1.75); }
 .brand-name { display: block; font: 700 15px/1.2 var(--display); letter-spacing: -.025em; white-space: nowrap; }
 .brand-caption { display: block; color: var(--faint); font-size: 11px; margin-top: 2px; }
 .topbar-breadcrumb { display: none; color: var(--muted); align-items: center; gap: 8px; min-width: 0; }
@@ -581,6 +582,74 @@ button.list-item:hover { background: var(--surface-subtle); }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .view-enter { animation: none; }
 }
+/* Workshop polish: measured spacing, quiet containers, and operational hierarchy. */
+:root {
+  --space-unit: 4px;
+  --radius-card: 9px;
+  --shadow: 0 1px 2px rgba(24, 39, 75, .035);
+  --shadow-raised: 0 14px 36px rgba(24, 39, 75, .16);
+}
+body { letter-spacing: -.005em; }
+.workspace-main { background: var(--canvas); }
+.topbar { box-shadow: 0 1px 0 rgba(24,39,75,.02); }
+.view { max-width: 1480px; }
+.card, .kpi, .recent-job-card, .team-card, .profile-card { border-radius: var(--radius-card); box-shadow: var(--shadow); }
+.card-pad { padding: 20px; }
+.card-pad-lg { padding: 24px; }
+.page-head { margin-bottom: 26px; }
+.page-title { letter-spacing: -.045em; }
+.section { margin-top: 28px; }
+.section-head { margin-bottom: 15px; }
+.section-title { letter-spacing: -.028em; }
+.kpi-grid { gap: 14px; }
+.kpi { min-height: 122px; padding: 18px; }
+.kpi-val { margin-top: 12px; }
+.kpi-icon { border-radius: 6px; }
+.data-table th { padding-block: 12px; }
+.data-table td { padding-block: 15px; }
+.board-column { padding: 12px; border-radius: var(--radius-card); background: #EEF2F6; }
+.board-card { border-radius: 8px; box-shadow: 0 1px 1px rgba(24,39,75,.035); }
+.board-card:hover { transform: translateY(-1px); transition: transform var(--ease), border-color var(--ease), box-shadow var(--ease); }
+.sidebar-section { margin-top: 22px; }
+.sidebar-item { min-height: 38px; }
+.sidebar-item.is-active { box-shadow: inset 3px 0 0 var(--primary); }
+.sidebar-user { background: var(--surface); }
+.company-banner { border-radius: var(--radius-card); background: var(--navy); box-shadow: none; }
+.login-brand .brand-mark { width: 46px; height: 46px; }
+.company-banner .brand-mark { width: 46px; height: 46px; border-radius: 8px; background: #FFFFFF; border-color: rgba(255,255,255,.25); }
+.company-banner-meta { padding-left: 20px; border-left: 1px solid rgba(255,255,255,.22); }
+.login-panel { border-radius: var(--radius-card); box-shadow: 0 10px 32px rgba(24,39,75,.10); }
+.login-copy { background: var(--navy); }
+.login-role { border-radius: 8px; }
+.login-role.is-active { box-shadow: inset 3px 0 0 var(--primary); }
+.profile-cover { background: var(--navy); }
+.profile-body { padding-bottom: 22px; }
+.tab.is-active { position: relative; background: transparent; }
+.tab.is-active::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 3px; height: 2px; border-radius: 2px; background: var(--primary); }
+.tab.is-active svg { stroke-width: 2; }
+@media (min-width: 900px) {
+  .workspace-sidebar { padding-inline: 16px; }
+  .view { padding-inline: 36px; }
+  .topbar { padding-inline: 36px; }
+}
+@media (min-width: 1200px) {
+  .view { padding-inline: 48px; }
+  .topbar { padding-inline: 48px; }
+}
+@media (max-width: 599px) {
+  .view { padding: 20px 16px calc(var(--mobile-nav-height) + var(--safe-bottom) + 24px); }
+  .page-head { margin-bottom: 20px; }
+  .section { margin-top: 24px; }
+  .card-pad { padding: 16px; }
+  .company-banner { align-items: flex-start; padding: 16px; }
+  .company-banner h2 { font-size: 15px; }
+  .company-banner p { line-height: 1.45; }
+  .kpi { min-height: 108px; padding: 14px; }
+  .kpi-val { font-size: 22px; }
+  .tabbar { padding-inline: 10px; }
+  .tab { min-height: 54px; }
+}
+
 @media print {
   @page { margin: 14mm; }
   html, body { background: #FFFFFF !important; color: #000000 !important; }

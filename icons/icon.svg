@@ -1,5 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Bengkel Kilat">
-  <rect width="512" height="512" rx="112" fill="#0B2E59"/>
-  <path d="M272 82 137 279h91l-12 151 159-225h-99Z" fill="#FFFFFF"/>
-  <path d="M391 96v46M368 119h46" stroke="#A7C8F7" stroke-width="14" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bjmRing" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0C66E4"/>
+      <stop offset="50%" stop-color="#2FA4D7"/>
+      <stop offset="100%" stop-color="#EE7B22"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#FFFFFF"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#E4EAF2" stroke-width="2"/>
+  <circle cx="32" cy="30" r="15" fill="none" stroke="url(#bjmRing)" stroke-width="4.5"/>
+  <path d="M12 18l8 6-3 4-9-6zM52 18l-8 6 3 4 9-6z" fill="#172033"/>
+  <text x="32" y="36" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="18" fill="#172033">B</text>
+  <text x="32" y="56" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="8.5" letter-spacing="1" fill="#172033">BJM AUTO</text>
 </svg>

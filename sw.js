@@ -1,10 +1,10 @@
 /* App shell is network-first: an installed PWA must not pin an old UI. */
-const CACHE = 'bengkel-kilat-workspace-2025.3';
+const CACHE = 'bjm-workshop-2025.4';
 const ASSETS = [
   './', './index.html',
-  './css/styles.css?v=2025.3',
-  './js/store.js?v=2025.3', './js/photos.js?v=2025.3', './js/ui.js?v=2025.3', './js/views.js?v=2025.3', './js/app.js?v=2025.3',
-  './manifest.webmanifest?v=2025.3', './icons/icon.svg'
+  './css/styles.css?v=2025.4',
+  './js/store.js?v=2025.4', './js/photos.js?v=2025.4', './js/ui.js?v=2025.4', './js/views.js?v=2025.4', './js/app.js?v=2025.4',
+  './manifest.webmanifest?v=2025.4', './icons/icon.svg', './icons/bjm-logo.jpg'
 ];
 
 self.addEventListener('install', (event) => {
