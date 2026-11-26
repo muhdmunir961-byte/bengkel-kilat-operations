@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BJM-WORKSHOP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest?v=2025.8">
+<link rel="manifest" href="manifest.webmanifest?v=2025.9">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,11 +30,11 @@
   } catch (e) { /* Storage may be unavailable; Store.load applies the same migration. */ }
 })();
 </script>
-<link rel="stylesheet" href="css/styles.css?v=2025.8">
+<link rel="stylesheet" href="css/styles.css?v=2025.9">
 </head>
 <body>
 <a class="skip-link" href="#view">Langkau ke kandungan</a>
-<div class="app" data-app-version="2025.8">
+<div class="app" data-app-version="2025.9">
   <aside class="workspace-sidebar" id="workspace-sidebar" aria-label="Ruang kerja BJM-WORKSHOP"></aside>
   <div class="workspace-main">
     <header class="topbar" id="topbar"></header>
@@ -46,14 +46,18 @@
 <div class="toast-root" id="toast-root" role="status" aria-live="polite"></div>
 <div class="print-layer" id="print-layer" aria-hidden="true"></div>
 <noscript><div class="noscript">Aplikasi ini memerlukan JavaScript. Sila hidupkan JavaScript pada pelayar anda.</div></noscript>
-<script src="js/store.js?v=2025.8"></script>
-<script src="js/photos.js?v=2025.8"></script>
-<script src="js/ui.js?v=2025.8"></script>
-<script src="js/controls.js?v=2025.8"></script>
-<script src="js/views.js?v=2025.8"></script>
-<script src="js/diagram.js?v=2025.8"></script>
-<script src="js/estimates.js?v=2025.8"></script>
-<script src="js/estimates-ui.js?v=2025.8"></script>
-<script src="js/app.js?v=2025.8"></script>
+<script>
+/* demoData:false = app starts empty. clearVersion: raise it to wipe demo data once on devices that still hold it. */
+window.BJM_CONFIG = { demoData: false, clearVersion: 1 };
+</script>
+<script src="js/store.js?v=2025.9"></script>
+<script src="js/photos.js?v=2025.9"></script>
+<script src="js/ui.js?v=2025.9"></script>
+<script src="js/controls.js?v=2025.9"></script>
+<script src="js/views.js?v=2025.9"></script>
+<script src="js/diagram.js?v=2025.9"></script>
+<script src="js/estimates.js?v=2025.9"></script>
+<script src="js/estimates-ui.js?v=2025.9"></script>
+<script src="js/app.js?v=2025.9"></script>
 </body>
 </html>

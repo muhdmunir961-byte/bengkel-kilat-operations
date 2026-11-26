@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
   const S = global.Store, U = global.UI, V = global.Views;
-  const APP_VERSION = '2025.8';
+  const APP_VERSION = '2025.9';
   const state = { route: '', search: '', invSearch: '', jobFilter: null, jobStage: null, jobView: 'board', detailTab: 'details', history: false, invFilter: null, settingsTab: 'general', lastRoute: '#/', loginRole: 'owner' };
   let renderTimer = null, deferredInstall = null, searchTimer = null;
 
@@ -160,8 +160,10 @@
     });
   }
   function completeLogin(role) {
-    const staff = S.get().staff.find((member) => member.role === role) || S.get().staff[0];
-    S.setSession({ authenticated: true, role, staffId: role === 'customer' ? '' : staff.id });
+    const staff = S.get().staff.find((member) => member.role === role && member.active !== false);
+    if (role === 'customer' && !S.get().jobs.length) { U.toast('Belum ada kenderaan pelanggan. Log masuk sebagai Pemilik dahulu.', 'warn'); return; }
+    if (role !== 'customer' && !staff) { U.toast('Belum ada staf untuk peranan ini. Log masuk sebagai Pemilik dan tambah di Team.', 'warn'); return; }
+    S.setSession({ authenticated: true, role, staffId: role === 'customer' ? '' : staff.id, customerJobId: role === 'customer' ? (S.session().customerJobId && S.jobById(S.session().customerJobId) ? S.session().customerJobId : (S.activeJobs()[0] || S.get().jobs[0]).id) : S.session().customerJobId });
     state.search = ''; state.invSearch = '';
     routeTo('#/');
     U.toast(`Selamat datang, ${S.ROLES[role].short}`, 'ok');
@@ -311,6 +313,8 @@
       case 'notifications': S.setSetting('notifications', !S.get().settings.notifications); rerender(); U.toast(S.get().settings.notifications ? 'Notifikasi dihidupkan' : 'Notifikasi dimatikan', 'ok'); break;
       case 'show-notifications': openNotifications(); break;
       case 'global-search': openGlobalSearch(); break;
+      case 'clear-data': confirmSheet({ title: 'Kosongkan semua data?', message: 'Semua job, invois, anggaran, kehadiran, maklum balas dan gambar akan dipadam.', detail: 'Profil bengkel dikekalkan. Tindakan ini tidak boleh dibatalkan, jadi eksport JSON dahulu jika perlu.', confirm: 'Kosongkan semua', danger: true, onConfirm() { S.clearAll(); state.search = ''; state.invSearch = ''; routeTo('#/'); render(); U.toast('Semua data dikosongkan', 'ok'); } }); break;
+      case 'load-demo': confirmSheet({ title: 'Muat data demo?', message: 'Data semasa akan diganti dengan data contoh.', detail: 'Gunakan hanya untuk demonstrasi. Eksport JSON dahulu jika ada data sebenar.', confirm: 'Muat data demo', danger: true, onConfirm() { S.loadDemo(); state.search = ''; state.invSearch = ''; routeTo('#/'); render(); U.toast('Data demo dimuat', 'ok'); } }); break;
       case 'reset-demo': confirmSheet({ title: 'Reset data demo?', message: 'Semua perubahan demo akan dibuang.', detail: 'Data asal bengkel akan dimuat semula dan anda perlu login semula.', confirm: 'Reset demo', danger: true, onConfirm() { S.reset(); state.search = ''; state.invSearch = ''; applyTheme(); routeTo('#/'); U.toast('Data demo telah direset', 'ok'); } }); break;
       case 'export-data': exportJson('bengkel-kilat-data.json', S.get()); U.toast('Data JSON dimuat turun', 'ok'); break;
       case 'install-app': if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } else U.toast('Gunakan menu pelayar → Tambah ke skrin utama', 'ok'); break;

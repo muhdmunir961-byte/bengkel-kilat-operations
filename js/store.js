@@ -284,6 +284,25 @@
     };
   }
 
+  /* Empty workspace: nothing but the workshop profile and one owner account. */
+  function emptyState() {
+    const cfg = global.BJM_CONFIG || {};
+    return {
+      version: 1, settingsVersion: SETTINGS_VERSION, createdAt: new Date().toISOString(),
+      clearedVersion: Number(cfg.clearVersion || 1),
+      workshop: {
+        name: 'BJM-WORKSHOP', tagline: 'Body & Paint Specialist',
+        address: 'Lot 12, Jalan Perindustrian 4, 47100 Puchong, Selangor', phone: '03-8065 4412',
+        email: '', sst: '', bank: '', hours: ''
+      },
+      staff: [{ id: 'st_owner', name: 'Pemilik', role: 'owner', phone: '', rate: 0, skills: [], active: true, initials: 'P' }],
+      jobs: [], invoices: [], attendance: [], feedback: [], photos: [], estimates: [],
+      session: { staffId: 'st_owner', role: 'owner', customerJobId: null, authenticated: false },
+      settings: { theme: 'light', notifications: true, sstEnabled: true, customParts: [], version: SETTINGS_VERSION }
+    };
+  }
+  const wantsEmpty = () => Boolean(global.BJM_CONFIG) && global.BJM_CONFIG.demoData === false;
+
   function colourToHex(name) {
     const n = (name || '').toLowerCase();
     if (n.includes('white') || n.includes('pearl') || n.includes('silver')) return '#D9DDE2';
@@ -311,18 +330,27 @@
 
   function load() {
     if (state) return state;
+    const cfg = global.BJM_CONFIG || {};
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version === 1 && Array.isArray(parsed.jobs)) {
+          /* One-time wipe of demo data left on this device when the app ships empty. */
+          if (wantsEmpty() && Number(parsed.clearedVersion || 0) < Number(cfg.clearVersion || 1)) {
+            state = emptyState();
+            if (parsed.workshop) state.workshop = parsed.workshop;
+            if (parsed.settings && ['light', 'dark', 'auto'].includes(parsed.settings.theme)) state.settings.theme = parsed.settings.theme;
+            save();
+            return state;
+          }
           state = parsed;
           migrateSettings(state);
           return state;
         }
       }
-    } catch (e) { /* corrupt or unavailable — reseed */ }
-    state = seed();
+    } catch (e) { /* corrupt or unavailable — start fresh */ }
+    state = wantsEmpty() ? emptyState() : seed();
     save();
     return state;
   }
@@ -603,6 +631,30 @@
     attendanceFor, attendanceOn, todayKey,
     kpis, stageCounts, techLoad, revenueByMonth, ratingBreakdown, tagFrequency, attendanceSummary,
 
+    /** Wipe everything except workshop profile, theme and the signed-in account. */
+    clearAll() {
+      const old = get();
+      const next = emptyState();
+      next.workshop = old.workshop || next.workshop;
+      if (old.settings && ['light', 'dark', 'auto'].includes(old.settings.theme)) next.settings.theme = old.settings.theme;
+      next.session.authenticated = Boolean(old.session && old.session.authenticated);
+      next.session.role = (old.session && old.session.role) || 'owner';
+      state = next; save();
+      return state;
+    },
+    /** Replace the workspace with the sample data (kept for demonstrations). */
+    loadDemo() {
+      const keepSession = get().session, theme = get().settings.theme;
+      state = seed();
+      state.clearedVersion = Number((global.BJM_CONFIG || {}).clearVersion || 1);
+      state.settings.theme = theme;
+      state.session.authenticated = Boolean(keepSession && keepSession.authenticated);
+      state.session.role = (keepSession && keepSession.role) || 'owner';
+      save();
+      return state;
+    },
+    emptyState,
+
     setSession(patch) {
       return transact((s) => { Object.assign(s.session, patch); return s.session; });
     },
@@ -810,7 +862,7 @@
         s.jobs.push(job);
         const inv = {
           id: uid('inv'),
-          no: 'INV-' + Math.floor(2400 + Math.random() * 500),
+          no: nextNumber(s.invoices.map((i) => i.no), 'INV-', 2409),
           jobId: job.id,
           issuedAt: new Date().toISOString(),
           dueAt: addDays(new Date(), 21).toISOString(),
