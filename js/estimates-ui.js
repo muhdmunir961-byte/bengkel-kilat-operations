@@ -186,7 +186,16 @@
     }
     if (t.dataset.estField) {
       S.setEstimateField(estId, t.dataset.estField, t.value);
-      if (t.dataset.estField === 'sstPercent') { const box = document.getElementById('est-totals'), est = S.estimateById(estId); if (box && E.totalsBox) { const focus = t.id; box.outerHTML = E.totalsBox(est); const again = document.querySelector('[data-est-field="sstPercent"]'); if (again) { again.focus(); again.setSelectionRange && again.type !== 'number' && again.setSelectionRange(again.value.length, again.value.length); } } }
+      if (t.dataset.estField === 'sstPercent') {
+        /* Re-render only the totals box, then put the caret back in the SST field. */
+        const box = document.getElementById('est-totals'), est = S.estimateById(estId);
+        if (box && est) {
+          const caret = t.selectionStart;
+          box.outerHTML = E.totalsBox(est);
+          const again = document.querySelector('[data-est-field="sstPercent"]');
+          if (again) { again.focus({ preventScroll: true }); if (caret != null && again.setSelectionRange) { try { again.setSelectionRange(caret, caret); } catch (e) { /* number inputs */ } } }
+        }
+      }
       return true;
     }
     return false;

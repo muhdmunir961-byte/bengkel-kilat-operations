@@ -22,6 +22,12 @@ npm run check
 npm test
 ```
 
+## QR bayaran (invois)
+
+- Setiap invois menjana QR bayaran sendiri: jumlah = baki semasa, rujukan = no. invois.
+- QR guna format EMVCo/DuitNow. Tetapkan **ID DuitNow** dalam Settings → Workshop profile supaya ia boleh menerima bayaran; tanpa ID ia hanya pratonton.
+- Bayaran tidak direkod dengan mengimbas. Pelanggan tekan "Saya sudah bayar", dan owner **sahkan secara manual** sebelum baki berubah.
+
 ## Included
 
 - Owner dashboard with live-seeded KPIs, stage funnel, revenue chart and technician load.

@@ -959,3 +959,44 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px var(--surface) inset; -w
 .sig-box .sig-img { height: auto; max-height: 76px; width: auto; max-width: 100%; }
 .pr-sig-box img { height: auto; max-height: 44px; width: auto; max-width: 100%; }
 .inv-sig img { height: auto; max-height: 60px; width: auto; max-width: 180px; }
+
+/* ===== QR bayaran + pengesahan manual ===== */
+.pay-panel { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+.pay-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.pay-balance { font: 800 20px/1 var(--display); letter-spacing: -.03em; }
+.pay-panel-grid { display: grid; gap: 16px; align-items: start; }
+.pay-preview { display: flex; justify-content: center; }
+.pay-actions { min-width: 0; }
+.pay-reqs { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.pay-req { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-subtle); }
+.pay-req + .pay-req { margin-top: 8px; }
+.pay-card { width: min(100%, 300px); overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: #FFFFFF; box-shadow: var(--shadow-raised); }
+.pay-card-top { padding: 14px 16px 10px; background: linear-gradient(135deg, #B3237D, #E23B8B); color: #FFF; }
+.pay-card-kicker { display: block; font-size: 10px; letter-spacing: .09em; text-transform: uppercase; opacity: .85; }
+.pay-card-brand { display: block; margin-top: 2px; font: 800 15px/1.2 var(--display); }
+.pay-card-qr { margin: 12px 12px 0; padding: 10px; border-radius: 12px; background: #FFF; }
+.pay-card-qr svg { display: block; width: 100%; height: auto; }
+.pay-card-name { padding: 10px 16px 0; text-align: center; font: 700 12px/1.3 var(--font); letter-spacing: .02em; color: #12161C; }
+.pay-card-note { padding: 2px 16px 0; text-align: center; font-size: 10px; color: #6B7280; }
+.pay-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 10px 16px 14px; border-top: 1px solid var(--border); font-size: 11px; color: #4B5563; }
+.pay-card-foot strong { font: 800 15px/1 var(--display); color: #12161C; }
+.pay-card.is-demo .pay-card-note { color: var(--warning); }
+.pay-show { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.pay-show .pay-card { width: min(100%, 320px); }
+.pay-show-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.pay-show-meta > div { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-subtle); }
+.pay-show-meta .label { display: block; font-size: 10px; }
+.pay-show-meta strong { display: block; margin-top: 3px; font-size: 13px; }
+@media (min-width: 700px) { .pay-panel-grid { grid-template-columns: 300px minmax(0, 1fr); } }
+@media (max-width: 599px) { .pay-show-meta { grid-template-columns: 1fr; } }
+@media print {
+  .pay-card { width: 62mm; box-shadow: none; border: 1px solid #999; }
+  .pay-card-top { background: #B3237D !important; color: #FFF !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pay-actions, .pay-reqs { display: none !important; }
+  .pay-panel-head .section-title::after { content: ' (QR bayaran)'; font-weight: 400; }
+}
+/* Borang anggaran: pemilih kategori dalam sel jadual */
+.paper-table td .ui-trigger.cell-select { width: 100%; max-width: 100%; }
+.paper-table td { max-width: 220px; }
+.paper-table td > .ui-trigger { margin-top: 2px; }
+.paper-table .cell-input { min-width: 0; }

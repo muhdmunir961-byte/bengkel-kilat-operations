@@ -270,7 +270,8 @@
         email: 'admin@bjm-workshop.my',
         sst: 'W10-1808-32000184',
         bank: 'Maybank 5140 8822 3311',
-        hours: 'Isnin–Sabtu · 8:30 pagi – 6:00 petang'
+        hours: 'Isnin–Sabtu · 8:30 pagi – 6:00 petang',
+        duitnowName: '', duitnowId: '', city: 'Puchong'
       },
       staff,
       jobs,
@@ -293,7 +294,7 @@
       workshop: {
         name: 'BJM-WORKSHOP', tagline: 'Body & Paint Specialist',
         address: 'Lot 12, Jalan Perindustrian 4, 47100 Puchong, Selangor', phone: '03-8065 4412',
-        email: '', sst: '', bank: '', hours: ''
+        email: '', sst: '', bank: '', hours: '', duitnowName: '', duitnowId: '', city: 'Puchong'
       },
       staff: [{ id: 'st_owner', name: 'Pemilik', role: 'owner', phone: '', rate: 0, skills: [], active: true, initials: 'P' }],
       jobs: [], invoices: [], attendance: [], feedback: [], photos: [], estimates: [],
@@ -609,6 +610,13 @@
     return estimates().filter((e) => e.status !== 'draf' && job && (e.jobId === job.id || (digits(e.customer.phone) && digits(e.customer.phone) === digits(job.phone))));
   }
   function estimateParts() { return EST_PARTS.concat(get().settings.customParts || []); }
+  /* ---------- payment requests: QR payments are only money once a human approves them ---------- */
+  function invoiceBalance(inv) { return Math.max(0, Math.round(((inv && inv.total) || 0) - ((inv && inv.paid) || 0))); }
+  function paymentRequests(inv) { return (inv && inv.paymentRequests) ? inv.paymentRequests.slice().sort((a, b) => new Date(b.at) - new Date(a.at)) : []; }
+  function pendingPaymentCount() {
+    return get().invoices.reduce((n, inv) => n + paymentRequests(inv).filter((r) => r.status === 'pending').length, 0);
+  }
+
   function jobDocState(job) {
     const inv = invoiceByJob(job.id);
     const est = (get().estimates || []).find((e) => e.jobId === job.id);
@@ -622,6 +630,7 @@
     STAGES, STAGE_IDS, ROLES,
     EST_STATUS, EST_CATEGORIES, EST_VIEWS, EST_DAMAGE, EST_WORK, EST_SEVERITY,
     estimateTotals, estimates, estimateById, estimatesForSession, estimateParts, jobDocState,
+    paymentRequests, pendingPaymentCount, invoiceBalance,
     money, moneyShort, invoiceSubtotal, invoiceTotal,
     dateKey, addDays, daysBetween, startOfDay, uid,
     load, save, reset,
@@ -884,6 +893,55 @@
         const member = s.staff.find((item) => item.id === staffId);
         if (member) Object.assign(member, patch);
         return member;
+      });
+    },
+
+    /* Customer says they paid: record a request, do not touch the balance yet. */
+    requestPayment(invId, data) {
+      data = data || {};
+      return transact((s) => {
+        const inv = s.invoices.find((i) => i.id === invId);
+        if (!inv) return null;
+        const balance = invoiceBalance(inv);
+        const amount = Math.min(balance, Math.max(0, Math.round((Number(data.amount) || 0) * 100) / 100));
+        if (!amount) return null;
+        if (!Array.isArray(inv.paymentRequests)) inv.paymentRequests = [];
+        const req = {
+          id: uid('pr'), amount, method: data.method || 'qr', note: String(data.note || '').trim(),
+          ref: String(data.reference || '').trim(), by: s.session.role === 'customer' ? 'pelanggan' : (s.session.staffId || 'kaunter'),
+          at: new Date().toISOString(), status: 'pending', approvedAt: null, approvedBy: null, rejectedReason: ''
+        };
+        inv.paymentRequests.push(req);
+        return req;
+      });
+    },
+
+    /* Manual approve: the only place a QR payment becomes money. */
+    approvePaymentRequest(invId, reqId, method) {
+      return transact((s) => {
+        const inv = s.invoices.find((i) => i.id === invId);
+        if (!inv) return null;
+        const req = (inv.paymentRequests || []).find((r) => r.id === reqId);
+        if (!req || req.status !== 'pending') return null;
+        const balance = invoiceBalance(inv);
+        const amount = Math.min(balance, Math.max(0, Number(req.amount) || 0));
+        if (!amount) return null;
+        inv.paid = Math.round(((inv.paid || 0) + amount) * 100) / 100;
+        inv.method = method || req.method || 'qr';
+        inv.total = invoiceTotal(inv);
+        inv.status = inv.paid >= inv.total - 0.01 ? 'paid' : (inv.paid > 0 ? 'partial' : 'unpaid');
+        req.status = 'approved'; req.approvedAt = new Date().toISOString(); req.approvedBy = s.session.staffId || 'owner'; req.amount = amount;
+        return inv;
+      });
+    },
+
+    rejectPaymentRequest(invId, reqId, reason) {
+      return transact((s) => {
+        const inv = s.invoices.find((i) => i.id === invId);
+        const req = inv && (inv.paymentRequests || []).find((r) => r.id === reqId);
+        if (!req || req.status !== 'pending') return null;
+        req.status = 'rejected'; req.rejectedReason = String(reason || '').trim(); req.approvedAt = new Date().toISOString();
+        return req;
       });
     },
 

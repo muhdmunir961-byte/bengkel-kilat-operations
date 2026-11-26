@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
   const S = global.Store, U = global.UI, V = global.Views;
-  const APP_VERSION = '2025.9';
+  const APP_VERSION = '2026.1';
   const state = { route: '', search: '', invSearch: '', jobFilter: null, jobStage: null, jobView: 'board', detailTab: 'details', history: false, invFilter: null, settingsTab: 'general', lastRoute: '#/', loginRole: 'owner' };
   let renderTimer = null, deferredInstall = null, searchTimer = null;
 
@@ -218,7 +218,7 @@
   }
   function openWorkshopSheet() {
     const workshop = S.get().workshop;
-    const body = `<form class="form-grid" id="workshop-form"><div class="field"><label class="label">Nama bengkel</label><input class="input" name="name" value="${U.esc(workshop.name)}" required></div><div class="field"><label class="label">Tagline</label><input class="input" name="tagline" value="${U.esc(workshop.tagline)}"></div><div class="field"><label class="label">Alamat</label><textarea class="textarea" name="address">${U.esc(workshop.address)}</textarea></div><div class="field-row"><div class="field"><label class="label">Telefon</label><input class="input" name="phone" value="${U.esc(workshop.phone)}"></div><div class="field"><label class="label">Email</label><input class="input" name="email" value="${U.esc(workshop.email)}"></div></div></form>`;
+    const body = `<form class="form-grid" id="workshop-form"><div class="field"><label class="label">Nama bengkel</label><input class="input" name="name" value="${U.esc(workshop.name)}" required></div><div class="field"><label class="label">Tagline</label><input class="input" name="tagline" value="${U.esc(workshop.tagline)}"></div><div class="field"><label class="label">Alamat</label><textarea class="textarea" name="address">${U.esc(workshop.address)}</textarea></div><div class="field-row"><div class="field"><label class="label">Telefon</label><input class="input" name="phone" value="${U.esc(workshop.phone)}"></div><div class="field"><label class="label">Email</label><input class="input" name="email" value="${U.esc(workshop.email)}"></div></div><div class="field-row"><div class="field"><label class="label">Nama akaun DuitNow</label><input class="input" name="duitnowName" value="${U.esc(workshop.duitnowName || '')}" placeholder="Nama seperti di bank"></div><div class="field"><label class="label">ID DuitNow (telefon / no. pendaftaran)</label><input class="input mono" name="duitnowId" value="${U.esc(workshop.duitnowId || '')}" placeholder="0123456789"></div></div><div class="field"><label class="label">Bandar untuk QR</label><input class="input" name="city" value="${U.esc(workshop.city || 'Puchong')}"></div><p class="small muted">ID ini dimasukkan ke dalam QR bayaran setiap invois. Tanpa ID, QR hanya pratonton dan tidak boleh menerima bayaran.</p></form>`;
     U.sheet({ title: 'Profil bengkel', body, foot: '<button class="btn btn-ghost" data-sheet-close>Batal</button><button class="btn btn-primary" data-act="save-workshop">Simpan</button>', onAct(action, data, element) { if (action !== 'save-workshop') return; S.updateWorkshop(Object.fromEntries(new FormData(element.querySelector('#workshop-form')).entries())); U.closeSheet(); rerender(); U.toast('Profil bengkel dikemas kini', 'ok'); } });
   }
   function openStaffSheet(staffId) {
@@ -239,8 +239,8 @@
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = document.documentElement.dataset.theme === 'dark' ? '#111827' : '#0B2E59';
   }
   function openNotifications() {
-    const overdue = S.activeJobs().filter(S.isOverdue), unpaid = S.get().invoices.filter((invoice) => invoice.status !== 'paid');
-    U.sheet({ title: 'Notifications', sub: 'Perkara yang memerlukan perhatian.', body: `<div class="stack stack-3">${overdue.length ? `<div><h3 class="section-title mb-3">Job lewat</h3><div class="card card-flush list">${overdue.slice(0, 5).map((job) => `<button class="list-item" data-open-job="${U.esc(job.id)}"><span class="kpi-icon text-warn">${U.icon('alert')}</span><span class="grow"><span class="list-title">${U.esc(job.plate)}</span><span class="list-sub">${U.esc(job.customer)}</span></span>${U.icon('chevronR')}</button>`).join('')}</div></div>` : ''}<button class="list-item panel" data-route="#/invois?filter=unpaid"><span class="kpi-icon">${U.icon('receipt')}</span><span class="grow"><span class="list-title">Pending payments</span><span class="list-sub">${unpaid.length} invois masih mempunyai baki</span></span>${U.icon('chevronR')}</button>${!overdue.length && !unpaid.length ? U.emptyState('Semua terkawal', 'Tiada notifikasi baharu.', 'checkCircle') : ''}</div>` });
+    const overdue = S.activeJobs().filter(S.isOverdue), unpaid = S.get().invoices.filter((invoice) => invoice.status !== 'paid'), pendingPay = S.pendingPaymentCount();
+    U.sheet({ title: 'Notifications', sub: 'Perkara yang memerlukan perhatian.', body: `<div class="stack stack-3">${overdue.length ? `<div><h3 class="section-title mb-3">Job lewat</h3><div class="card card-flush list">${overdue.slice(0, 5).map((job) => `<button class="list-item" data-open-job="${U.esc(job.id)}"><span class="kpi-icon text-warn">${U.icon('alert')}</span><span class="grow"><span class="list-title">${U.esc(job.plate)}</span><span class="list-sub">${U.esc(job.customer)}</span></span>${U.icon('chevronR')}</button>`).join('')}</div></div>` : ''}${pendingPay ? `<button class="list-item panel" data-route="#/invois?filter=unpaid"><span class="kpi-icon text-warn">${U.icon('checkCircle')}</span><span class="grow"><span class="list-title">${pendingPay} bayaran menunggu pengesahan</span><span class="list-sub">Sahkan dalam invois berkenaan</span></span>${U.icon('chevronR')}</button>` : ''}<button class="list-item panel" data-route="#/invois?filter=unpaid"><span class="kpi-icon">${U.icon('receipt')}</span><span class="grow"><span class="list-title">Pending payments</span><span class="list-sub">${unpaid.length} invois masih mempunyai baki</span></span>${U.icon('chevronR')}</button>${!overdue.length && !unpaid.length ? U.emptyState('Semua terkawal', 'Tiada notifikasi baharu.', 'checkCircle') : ''}</div>` });
   }
   function searchResults(query) {
     const q = String(query || '').toLowerCase();
@@ -286,6 +286,7 @@
     const loginRole = event.target.closest('[data-login-role]'); if (loginRole) { state.loginRole = loginRole.dataset.loginRole; rerender(); return; }
     const action = event.target.closest('[data-action]'); if (!action) return;
     const name = action.dataset.action, id = action.dataset.id;
+    if (global.Payments && global.Payments.handleAction(name, id, action)) return;
     if (global.EstimatesUI.handleAction(name, id, action)) return;
     switch (name) {
       case 'role-switch': openRoleSheet(); break;
