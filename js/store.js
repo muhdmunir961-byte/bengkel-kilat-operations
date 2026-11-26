@@ -8,23 +8,23 @@
   const KEY = 'bengkel-kilat:v1';
   const SETTINGS_VERSION = 2;
   const STAGES = [
-    { id: 'terima', label: 'Terima Kereta', short: 'Terima', desc: 'Kunci diterima, bodi diperiksa, anggaran awal' },
-    { id: 'periksa', label: 'Periksa & Anggaran', short: 'Periksa', desc: 'Buka panel, senarai kerosakan, kelulusan insurans' },
-    { id: 'ketuk', label: 'Ketuk Badan', short: 'Ketuk', desc: 'Panel diketuk, ditarik, dirapatkan' },
-    { id: 'prep', label: 'Gosok & Prep', short: 'Prep', desc: 'Dempul, gosok, masker, primer' },
-    { id: 'cat', label: 'Bilik Sembur', short: 'Cat', desc: 'Sembur warna, clear coat, bakar' },
-    { id: 'gilap', label: 'Gilap & Polish', short: 'Gilap', desc: 'Buff, buang habuk, semak keseragaman' },
-    { id: 'qc', label: 'Pemeriksaan QC', short: 'QC', desc: 'Panel gap, warna, kecacatan, senarai touch-up' },
-    { id: 'siap', label: 'Siap & Cuci', short: 'Siap', desc: 'Cuci, vacuum, kemas, sedia untuk pelanggan' },
-    { id: 'serah', label: 'Serah Kunci', short: 'Serah', desc: 'Pelanggan ambil kereta, bayar baki, maklum balas' }
+    { id: 'terima', label: 'Receive car', short: 'Receive', desc: 'Keys received, body inspected, first estimate' },
+    { id: 'periksa', label: 'Inspect & estimate', short: 'Inspect', desc: 'Open panels, list damage, insurance approval' },
+    { id: 'ketuk', label: 'Panel beating', short: 'Beating', desc: 'Panels knocked, pulled and aligned' },
+    { id: 'prep', label: 'Sanding & prep', short: 'Prep', desc: 'Filler, sanding, masking, primer' },
+    { id: 'cat', label: 'Spray booth', short: 'Paint', desc: 'Colour coat, clear coat, bake' },
+    { id: 'gilap', label: 'Polish & buff', short: 'Polish', desc: 'Buff, remove dust, check consistency' },
+    { id: 'qc', label: 'Quality check', short: 'QC', desc: 'Panel gaps, colour, defects, touch-up list' },
+    { id: 'siap', label: 'Ready & wash', short: 'Ready', desc: 'Wash, vacuum, tidy, ready for the customer' },
+    { id: 'serah', label: 'Handover', short: 'Handover', desc: 'Customer collects the car, pays the balance, leaves feedback' }
   ];
   const STAGE_IDS = STAGES.map((s) => s.id);
 
   const ROLES = {
-    owner: { label: 'Pemilik', short: 'Owner' },
-    admin: { label: 'Admin Kaunter', short: 'Admin' },
-    tech: { label: 'Juruteknik', short: 'Teknik' },
-    customer: { label: 'Pelanggan', short: 'Pelanggan' }
+    owner: { label: 'Owner', short: 'Owner' },
+    admin: { label: 'Front desk', short: 'Admin' },
+    tech: { label: 'Technician', short: 'Teknik' },
+    customer: { label: 'Customer', short: 'Customer' }
   };
 
   // ---------- helpers ----------
@@ -56,7 +56,7 @@
     const today = startOfDay(now);
     const staff = [
       { id: 'st_owner', name: 'Hairul Anuar', role: 'owner', phone: '012-338 4410', rate: 0, skills: ['urus niaga', 'QC'], active: true, initials: 'HA' },
-      { id: 'st_admin', name: 'Nur Aisyah', role: 'admin', phone: '017-902 1187', rate: 12, skills: ['kaunter', 'invois'], active: true, initials: 'NA' },
+      { id: 'st_admin', name: 'Nur Aisyah', role: 'admin', phone: '017-902 1187', rate: 12, skills: ['kaunter', 'invoice'], active: true, initials: 'NA' },
       { id: 'st_tech1', name: 'Rosli Bakar', role: 'tech', phone: '019-441 2280', rate: 18, skills: ['ketuk', 'panel', 'spray'], active: true, initials: 'RB' },
       { id: 'st_tech2', name: 'Faizal Rahman', role: 'tech', phone: '011-2244 9081', rate: 17, skills: ['spray', 'colour match'], active: true, initials: 'FR' },
       { id: 'st_tech3', name: 'Vijay Kumar', role: 'tech', phone: '016-778 3320', rate: 16, skills: ['prep', 'gosok', 'masking'], active: true, initials: 'VK' },
@@ -65,18 +65,18 @@
     ];
 
     const cars = [
-      ['WQK 8821', 'Toyota', 'Hilux Revo', 'Pearl White', 'En. Shamsul Bahri', '012-441 8820', 'panel pintu kanan, bumper depan'],
-      ['VBR 3391', 'Honda', 'City', 'Modern Steel', 'Puan Lee Mei Ching', '016-882 4471', 'bumper belakang, bonet'],
-      ['WA 7742 B', 'Perodua', 'Myvi', 'Lagoon Blue', 'Encik Danial Hakim', '019-330 2214', 'bumbung kemek, cermin sisi'],
-      ['JQT 5510', 'Proton', 'X70', 'Jet Grey', 'Puan Aishah Mohd', '017-778 9920', 'pintu belakang kanan, fender'],
-      ['BKM 9922', 'Mazda', 'CX-5', 'Soul Red', 'Mr. Kevin Ong', '012-990 3311', 'bumper depan, lampu kiri'],
-      ['WSE 1180', 'Nissan', 'Almera', 'Brilliant Silver', 'Encik Rizal Idris', '013-442 7780', 'fender depan kiri, cermin'],
-      ['VCT 6604', 'Toyota', 'Vios', 'Attitude Black', 'Puan Siti Hajar', '018-221 4400', 'pintu pemandu, side skirt'],
-      ['WUP 2287', 'Perodua', 'Axia', 'Sunrise Orange', 'Encik Azman Yusof', '016-331 7720', 'bumper belakang, tailgate'],
-      ['JRS 4419', 'Honda', 'Civic', 'Platinum White', 'Ms. Sarah Lim', '017-448 2201', 'bumbung, a-pillar'],
-      ['WQL 8830', 'Isuzu', 'D-Max', 'Sapphire Blue', 'Encik Faiz Ramli', '019-772 3340', 'bumper depan, grille'],
-      ['BPD 7712', 'Mercedes', 'C200', 'Obsidian Black', 'Dato\' Kamal Shah', '012-338 9900', 'pintu belakang kiri, quarter panel'],
-      ['WXY 3319', 'Toyota', 'Camry', 'Celestial Silver', 'Encik Lim Chee Kong', '011-224 7781', 'bonet depan, fender kanan']
+      ['WQK 8821', 'Toyota', 'Hilux Revo', 'Pearl White', 'En. Shamsul Bahri', '012-441 8820', 'right door panel, front bumper'],
+      ['VBR 3391', 'Honda', 'City', 'Modern Steel', 'Puan Lee May Ching', '016-882 4471', 'rear bumper, bonnet'],
+      ['WA 7742 B', 'Perodua', 'Myvi', 'Lagoon Blue', 'Encik Danial Hakim', '019-330 2214', 'dented roof, side window'],
+      ['JQT 5510', 'Proton', 'X70', 'Jet Grey', 'Puan Aishah Mohd', '017-778 9920', 'rear right door, fender'],
+      ['BKM 9922', 'Mazda', 'CX-5', 'Soul Red', 'Mr. Kevin Ong', '012-990 3311', 'front bumper, left lamp'],
+      ['WSE 1180', 'Nissan', 'Almera', 'Brilliant Silver', 'Encik Rizal Idris', '013-442 7780', 'front left fender, window'],
+      ['VCT 6604', 'Toyota', 'Vios', 'Attitude Black', 'Puan Siti Hajar', '018-221 4400', 'driver door, side skirt'],
+      ['WUP 2287', 'Perodua', 'Axia', 'Sunrise Orange', 'Encik Azman Yusof', '016-331 7720', 'rear bumper, tailgate'],
+      ['JRS 4419', 'Honda', 'Civic', 'Platinum White', 'Ms. Sarah Lim', '017-448 2201', 'roof, a-pillar'],
+      ['WQL 8830', 'Isuzu', 'D-Max', 'Sapphire Blue', 'Encik Faiz Ramli', '019-772 3340', 'front bumper, grille'],
+      ['BPD 7712', 'Mercedes', 'C200', 'Obsidian Black', 'Dato\' Kamal Shah', '012-338 9900', 'rear left door, quarter panel'],
+      ['WXY 3319', 'Toyota', 'Camry', 'Celestial Silver', 'Encik Lim Chee Kong', '011-224 7781', 'front bonnet, right fender']
     ];
 
     const jobs = [];
@@ -84,14 +84,14 @@
     const invoices = [];
     const photos = [];
     const partsPool = [
-      ['Bumper depan Toyota Hilux', 'bahagian', 1180],
-      ['Panel pintu kanan', 'bahagian', 890],
-      ['Cat warna Pearl White (1L)', 'bahan', 240],
-      ['Clear coat 2K (1L)', 'bahan', 180],
-      ['Dempul poliester (2kg)', 'bahan', 85],
-      ['Lampu depan kiri', 'bahagian', 640],
-      ['Cermin sisi elektrik', 'bahagian', 420],
-      ['Klip trim & rivet set', 'kecil', 45]
+      ['Toyota Hilux front bumper', 'parts', 1180],
+      ['Right door panel', 'parts', 890],
+      ['Paint colour Pearl White (1L)', 'material', 240],
+      ['Clear coat 2K (1L)', 'material', 180],
+      ['Polyester filler (2kg)', 'material', 85],
+      ['Left headlamp', 'parts', 640],
+      ['Electric side window', 'parts', 420],
+      ['Trim clips & rivet set', 'small', 45]
     ];
     let invCounter = 2401;
 
@@ -147,7 +147,7 @@
         dueAt: addDays(received, 14).toISOString(),
         closedAt: p.closedAge != null ? addDays(today, p.closedAge).toISOString() : null,
         techId: p.tech,
-        insurer: i % 4 === 0 ? 'Amanah Insurans' : null,
+        insurer: i % 4 === 0 ? 'Amanah Insurance' : null,
         claimNo: i % 4 === 0 ? 'AI-24-' + (5200 + i) : null,
         notes: '',
         parts: [],
@@ -168,9 +168,9 @@
 
       // invoice
       const base = 780 + ((i * 137) % 900);
-      const items = [{ id: uid('it'), name: 'Upah kerja badan & cat', kind: 'upah', qty: job.labourHours, price: 45 }];
+      const items = [{ id: uid('it'), name: 'Labour work badan & cat', kind: 'labour', qty: job.labourHours, price: 45 }];
       job.parts.forEach((pt) => items.push({ id: uid('it'), name: pt.name, kind: pt.kind, qty: pt.qty, price: pt.price }));
-      if (!job.parts.length) items.push({ id: uid('it'), name: 'Bahan cat & clear coat', kind: 'bahan', qty: 1, price: base });
+      if (!job.parts.length) items.push({ id: uid('it'), name: 'Material cat & clear coat', kind: 'material', qty: 1, price: base });
 
       const paidFull = p.stage === 8;
       const deposit = Math.round(base * 0.3);
@@ -202,7 +202,7 @@
           id: uid('ph'),
           jobId: job.id,
           kind: k === 0 ? 'before' : (k === photoCount - 1 ? 'after' : 'progress'),
-          label: k === 0 ? 'Sebelum' : (k === photoCount - 1 ? 'Selepas' : 'Proses'),
+          label: k === 0 ? 'Before' : (k === photoCount - 1 ? 'After' : 'Progress'),
           at: new Date(received.getTime() + k * 86400000).toISOString(),
           seed: (i * 7 + k * 13) % 360,
           tone: i % 4
@@ -211,20 +211,20 @@
 
       if (p.feedback) {
         const tags = p.feedback === 5
-          ? ['Kualiti cat', 'Kemasan rapi', 'Cepat siap']
-          : p.feedback === 4 ? ['Kualiti cat', 'Harga berpatutan'] : ['Ambil masa lama'];
+          ? ['Paint quality', 'Tidy finishing', 'Finished quickly']
+          : p.feedback === 4 ? ['Paint quality', 'Fair price'] : ['Took too long'];
         feedback.push({
           id: uid('fb'),
           jobId: job.id,
           rating: p.feedback,
           tags,
           comment: p.feedback === 5
-            ? 'Kerja kemas, warna sama betul dengan bodi asal. Boleh datang balik kalau ada masalah lain.'
+            ? 'Tidy work and the colour matches the body. Happy to come back if anything else comes up.'
             : p.feedback === 4
-              ? 'Hasil memuaskan, cuma kena tunggu beberapa hari lebih dari tarikh dijanjikan.'
-              : 'Cat ok tetapi kena tunggu lama. Harap boleh perbaiki tempoh siap.',
+              ? 'Happy with the result, though I had to wait a few days past the promised date.'
+              : 'Paint is fine but the wait was long. Hope the turnaround improves.',
           createdAt: addDays(today, p.closedAge || -2).toISOString(),
-          by: 'pelanggan'
+          by: 'customer'
         });
       }
     });
@@ -252,7 +252,7 @@
           clockOut: d === 0 && new Date().getHours() < 18 ? null : `${pad(outH)}:${pad(outM)}`,
           late,
           gps: '3.0738° N, 101.5183° E',
-          note: late ? 'Traffic di Jalan Klang Lama' : ''
+          note: late ? 'Traffic on Jalan Klang Lama' : ''
         });
       });
     }
@@ -270,8 +270,9 @@
         email: 'admin@bjm-workshop.my',
         sst: 'W10-1808-32000184',
         bank: 'Maybank 5140 8822 3311',
-        hours: 'Isnin–Sabtu · 8:30 pagi – 6:00 petang',
-        duitnowName: 'Muhammad Hafiz Bin Hasim', duitnowId: '9988000652588', duitnowType: '03', city: 'Puchong'
+        hours: 'Mon–Sat · 8:30 am – 6:00 pm',
+        duitnowName: 'Muhammad Hafiz Bin Hasim', duitnowId: '9988000652588', duitnowType: '03', city: 'Puchong',
+        qrMode: 'auto', qrImage: '', qrPayload: ''
       },
       staff,
       jobs,
@@ -294,9 +295,10 @@
       workshop: {
         name: 'BJM-WORKSHOP', tagline: 'Body & Paint Specialist',
         address: 'Lot 12, Jalan Perindustrian 4, 47100 Puchong, Selangor', phone: '03-8065 4412',
-        email: '', sst: '', bank: '', hours: '', duitnowName: 'Muhammad Hafiz Bin Hasim', duitnowId: '9988000652588', duitnowType: '03', city: 'Puchong'
+        email: '', sst: '', bank: '', hours: '', duitnowName: 'Muhammad Hafiz Bin Hasim', duitnowId: '9988000652588', duitnowType: '03', city: 'Puchong',
+        qrMode: 'auto', qrImage: '', qrPayload: ''
       },
-      staff: [{ id: 'st_owner', name: 'Pemilik', role: 'owner', phone: '', rate: 0, skills: [], active: true, initials: 'P' }],
+      staff: [{ id: 'st_owner', name: 'Owner', role: 'owner', phone: '', rate: 0, skills: [], active: true, initials: 'P' }],
       jobs: [], invoices: [], attendance: [], feedback: [], photos: [], estimates: [],
       session: { staffId: 'st_owner', role: 'owner', customerJobId: null, authenticated: false },
       settings: { theme: 'light', notifications: true, sstEnabled: true, customParts: [], version: SETTINGS_VERSION }
@@ -365,7 +367,7 @@
       settings.theme = 'light';
     }
     if (!['light', 'dark', 'auto'].includes(settings.theme)) settings.theme = 'light';
-    if (data.workshop && /^(Bengkel Kilat|BJM WORKSHOP)$/.test(data.workshop.name)) data.workshop.name = 'BJM-WORKSHOP';
+    if (data.workshop && /^(BJM-WORKSHOP|BJM WORKSHOP)$/.test(data.workshop.name)) data.workshop.name = 'BJM-WORKSHOP';
     if (!Array.isArray(data.estimates)) data.estimates = seedEstimates();
     if (!Array.isArray(settings.customParts)) settings.customParts = [];
     if (Number(settings.qrIdVersion || 0) < 1) {
@@ -510,7 +512,7 @@
         })
         .reduce((s, i) => s + (i.paid || 0), 0);
       out.push({
-        label: start.toLocaleDateString('ms-MY', { month: 'short' }),
+        label: start.toLocaleDateString('en-MY', { month: 'short' }),
         value: Math.round(sum),
         key: `${start.getFullYear()}-${pad(start.getMonth() + 1)}`
       });
@@ -547,19 +549,19 @@
     return { present, late, hours: Math.round(hours * 10) / 10, rows };
   }
 
-  // ---------- estimates (sebut harga: BUKAN invois, tidak masuk baki belum bayar) ----------
-  const EST_STATUS = { draf: 'DRAF', menunggu: 'MENUNGGU KELULUSAN', diluluskan: 'DILULUSKAN', ditolak: 'DITOLAK', ditukar: 'DITUKAR KE INVOIS' };
+  // ---------- estimates (sebut price: BUKAN invoice, not masuk balance belum bayar) ----------
+  const EST_STATUS = { draf: 'DRAFT', menunggu: 'AWAITING APPROVAL', diluluskan: 'APPROVED', ditolak: 'REJECTED', ditukar: 'CONVERTED TO INVOICE' };
   const EST_CATEGORIES = {
-    body: { label: 'Body Labor', kind: 'upah' },
-    paint: { label: 'Paint Labor', kind: 'upah' },
-    parts: { label: 'Parts', kind: 'bahagian' },
+    body: { label: 'Body labour', kind: 'labour' },
+    paint: { label: 'Paint labour', kind: 'labour' },
+    parts: { label: 'Parts', kind: 'parts' },
     sublet: { label: 'Sublet', kind: 'lain' }
   };
   const EST_VIEWS = ['depan', 'belakang', 'kiri', 'kanan', 'atas'];
-  const EST_PARTS = ['Bumper Depan', 'Bumper Belakang', 'Bonet', 'Bumbung', 'Pintu Depan Kiri', 'Pintu Depan Kanan', 'Pintu Belakang Kiri', 'Pintu Belakang Kanan', 'Fender Kiri', 'Fender Kanan', 'Boot / Tailgate', 'Cermin Depan', 'Cermin Belakang', 'Cermin Sisi', 'Lampu Depan', 'Lampu Belakang', 'Grille', 'Side Skirt'];
-  const EST_DAMAGE = ['Kemek', 'Calar', 'Karat', 'Pecah', 'Patah', 'Cat Pudar', 'Kemek + Calar'];
-  const EST_WORK = ['Ketuk & Simen', 'Cat Baru', 'Tukar Baru', 'Polish', 'Repair', 'Touch Up'];
-  const EST_SEVERITY = { ringan: 'Ringan', sederhana: 'Sederhana', teruk: 'Teruk' };
+  const EST_PARTS = ['Front bumper', 'Rear bumper', 'Bonnet', 'Roof', 'Front left door', 'Front right door', 'Rear left door', 'Rear right door', 'Left fender', 'Right fender', 'Boot / tailgate', 'Windscreen', 'Rear screen', 'Side window', 'Headlamp', 'Tail lamp', 'Grille', 'Side skirt'];
+  const EST_DAMAGE = ['Dent', 'Scratch', 'Rust', 'Cracked', 'Broken', 'Faded paint', 'Dent + scratch'];
+  const EST_WORK = ['Knock & fill', 'Repaint', 'Replace', 'Polish', 'Repair', 'Touch up'];
+  const EST_SEVERITY = { ringan: 'Minor', sederhana: 'Moderate', teruk: 'Severe' };
   const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const digits = (v) => String(v || '').replace(/\D/g, '');
   const editable = (est) => Boolean(est) && (est.status === 'draf' || est.status === 'menunggu');
@@ -589,9 +591,9 @@
   function seedEstimates() {
     const created = addDays(startOfDay(new Date()), -1);
     const pins = [
-      { id: 'pn_seed1', view: 'depan', x: 50, y: 78, part: 'Bumper Depan', damageType: 'Kemek', workType: 'Ketuk & Simen', category: 'body', severity: 'teruk', note: 'Kemek teruk di bahagian tengah, perlu dirapatkan semula.', price: 1180 },
-      { id: 'pn_seed2', view: 'kiri', x: 52, y: 58, part: 'Pintu Kiri', damageType: 'Calar', workType: 'Cat Baru', category: 'paint', severity: 'sederhana', note: 'Calar dalam sepanjang pintu.', price: 450 },
-      { id: 'pn_seed3', view: 'kiri', x: 66, y: 46, part: 'Clear coat 2K (1L)', damageType: 'Cat Pudar', workType: 'Cat Baru', category: 'parts', severity: 'ringan', note: '', price: 180 }
+      { id: 'pn_seed1', view: 'depan', x: 50, y: 78, part: 'Front bumper', damageType: 'Dent', workType: 'Knock & fill', category: 'body', severity: 'teruk', note: 'Dent teruk di parts tengah, perlu dirapatkan again.', price: 1180 },
+      { id: 'pn_seed2', view: 'kiri', x: 52, y: 58, part: 'Left door', damageType: 'Scratch', workType: 'Repaint', category: 'paint', severity: 'sederhana', note: 'Scratch along the door.', price: 450 },
+      { id: 'pn_seed3', view: 'kiri', x: 66, y: 46, part: 'Clear coat 2K (1L)', damageType: 'Faded paint', workType: 'Repaint', category: 'parts', severity: 'ringan', note: '', price: 180 }
     ];
     return [{
       id: 'EST-2409',
@@ -698,7 +700,7 @@
         const nextStage = Math.max(0, Math.min(STAGES.length - 1, Number(stage)));
         if (job.stage === nextStage) return job;
         job.stage = nextStage;
-        job.stageLog.push({ stage: STAGE_IDS[job.stage], at: new Date().toISOString(), by: s.session.staffId, note: 'Fasa dikemas kini melalui papan kerja' });
+        job.stageLog.push({ stage: STAGE_IDS[job.stage], at: new Date().toISOString(), by: s.session.staffId, note: 'Stage updated from the job board' });
         if (job.stage === 8 && !job.closedAt) job.closedAt = new Date().toISOString();
         if (job.stage < 8) job.closedAt = null;
         return job;
@@ -736,7 +738,7 @@
       return transact((s) => {
         const job = s.jobs.find((j) => j.id === jobId);
         if (!job) return null;
-        const p = { id: uid('p'), name: part.name, kind: part.kind || 'bahagian', qty: Number(part.qty) || 1, price: Number(part.price) || 0 };
+        const p = { id: uid('p'), name: part.name, kind: part.kind || 'parts', qty: Number(part.qty) || 1, price: Number(part.price) || 0 };
         job.parts.push(p);
         const inv = s.invoices.find((i) => i.jobId === jobId);
         if (inv) {
@@ -763,7 +765,7 @@
 
     addPhoto(jobId, photo) {
       return transact((s) => {
-        const p = { id: uid('ph'), jobId, kind: photo.kind || 'progress', label: photo.label || 'Proses', at: new Date().toISOString(), seed: photo.seed || Math.floor(Math.random() * 360), tone: photo.tone || 0, dataUrl: photo.dataUrl || null };
+        const p = { id: uid('ph'), jobId, kind: photo.kind || 'progress', label: photo.label || 'Progress', at: new Date().toISOString(), seed: photo.seed || Math.floor(Math.random() * 360), tone: photo.tone || 0, dataUrl: photo.dataUrl || null };
         s.photos.push(p);
         return p;
       });
@@ -777,7 +779,7 @@
       return transact((s) => {
         const inv = s.invoices.find((i) => i.id === invId);
         if (!inv) return null;
-        const it = { id: uid('it'), name: item.name, kind: item.kind || 'upah', qty: Number(item.qty) || 1, price: Number(item.price) || 0 };
+        const it = { id: uid('it'), name: item.name, kind: item.kind || 'labour', qty: Number(item.qty) || 1, price: Number(item.price) || 0 };
         inv.items.push(it);
         inv.total = invoiceTotal(inv);
         if (inv.status === 'paid') inv.paid = inv.total;
@@ -822,7 +824,7 @@
       return transact((s) => {
         const existing = s.attendance.find((a) => a.staffId === staffId && a.date === key);
         if (existing) { existing.clockIn = `${hh}:${mm}`; existing.clockOut = null; return existing; }
-        const row = { id: uid('at'), staffId, date: key, clockIn: `${hh}:${mm}`, clockOut: null, late: now.getHours() >= 9, gps: 'Lokasi bengkel', note: '' };
+        const row = { id: uid('at'), staffId, date: key, clockIn: `${hh}:${mm}`, clockOut: null, late: now.getHours() >= 9, gps: 'Workshop location', note: '' };
         s.attendance.push(row);
         return row;
       });
@@ -834,7 +836,7 @@
       return transact((s) => {
         let row = s.attendance.find((a) => a.staffId === staffId && a.date === key);
         if (!row) {
-          row = { id: uid('at'), staffId, date: key, clockIn: '', clockOut: null, late: false, gps: 'Lokasi bengkel', note: '' };
+          row = { id: uid('at'), staffId, date: key, clockIn: '', clockOut: null, late: false, gps: 'Workshop location', note: '' };
           s.attendance.push(row);
         }
         row.clockOut = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
@@ -845,7 +847,7 @@
     addFeedback(jobId, rating, tags, comment) {
       return transact((s) => {
         if (s.feedback.some((f) => f.jobId === jobId)) return null;
-        const fb = { id: uid('fb'), jobId, rating, tags: tags || [], comment: comment || '', createdAt: new Date().toISOString(), by: 'pelanggan' };
+        const fb = { id: uid('fb'), jobId, rating, tags: tags || [], comment: comment || '', createdAt: new Date().toISOString(), by: 'customer' };
         s.feedback.push(fb);
         return fb;
       });
@@ -871,7 +873,7 @@
           insurer: null, claimNo: null,
           notes: '',
           parts: [],
-          stageLog: [{ stage: 'terima', at: new Date().toISOString(), by: s.session.staffId, note: 'Job card dibuka' }],
+          stageLog: [{ stage: 'terima', at: new Date().toISOString(), by: s.session.staffId, note: 'Job card opened' }],
           labourHours: 0
         };
         s.jobs.push(job);
@@ -881,7 +883,7 @@
           jobId: job.id,
           issuedAt: new Date().toISOString(),
           dueAt: addDays(new Date(), 21).toISOString(),
-          items: [{ id: uid('it'), name: 'Upah kerja badan & cat', kind: 'upah', qty: 1, price: 0 }],
+          items: [{ id: uid('it'), name: 'Labour work badan & cat', kind: 'labour', qty: 1, price: 0 }],
           labourHours: 0, ratePerHour: 45, discount: 0, taxRate: 0.06,
           depositPaid: 0, paid: 0, status: 'unpaid', method: 'bank', total: 0
         };
@@ -914,7 +916,7 @@
         if (!Array.isArray(inv.paymentRequests)) inv.paymentRequests = [];
         const req = {
           id: uid('pr'), amount, method: data.method || 'qr', note: String(data.note || '').trim(),
-          ref: String(data.reference || '').trim(), by: s.session.role === 'customer' ? 'pelanggan' : (s.session.staffId || 'kaunter'),
+          ref: String(data.reference || '').trim(), by: s.session.role === 'customer' ? 'customer' : (s.session.staffId || 'kaunter'),
           at: new Date().toISOString(), status: 'pending', approvedAt: null, approvedBy: null, rejectedReason: ''
         };
         inv.paymentRequests.push(req);
@@ -1129,8 +1131,8 @@
             customer: est.customer.name, phone: est.customer.phone,
             damage: est.items.map((i) => i.desc).filter(Boolean).slice(0, 4).join(', '),
             stage: 0, receivedAt: new Date().toISOString(), dueAt: addDays(new Date(), 14).toISOString(), closedAt: null,
-            techId: null, insurer: null, claimNo: null, notes: 'Dibuka daripada ' + est.id, parts: [], labourHours: 0, estimateId: est.id,
-            stageLog: [{ stage: 'terima', at: new Date().toISOString(), by: s.session.staffId, note: 'Job card dibuka daripada anggaran ' + est.id }]
+            techId: null, insurer: null, claimNo: null, notes: 'Dibuka from ' + est.id, parts: [], labourHours: 0, estimateId: est.id,
+            stageLog: [{ stage: 'terima', at: new Date().toISOString(), by: s.session.staffId, note: 'Job card opened from estimate ' + est.id }]
           };
           s.jobs.push(job);
           est.jobId = job.id;
@@ -1143,7 +1145,7 @@
       return transact((s) => {
         const est = findEst(s, estId);
         if (!est || !['draf', 'menunggu'].includes(est.status)) return null;
-        est.status = 'ditolak'; est.decision = 'tidak'; est.rejectReason = String(reason || '').trim();
+        est.status = 'ditolak'; est.decision = 'not'; est.rejectReason = String(reason || '').trim();
         return est;
       });
     },

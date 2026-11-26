@@ -50,7 +50,7 @@
       const bits = dataCodewords(v) * 8, count = v < 10 ? 8 : 16;
       if (bytes * 8 + 4 + count <= bits) return v;
     }
-    throw new Error('Data terlalu panjang untuk QR versi 1-15');
+    throw new Error('Data terlalu panjang for QR versi 1-15');
   }
 
   function bitStream(bytes, version) {

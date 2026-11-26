@@ -1,8 +1,8 @@
 {
   "name": "BJM-WORKSHOP — Body & Paint",
   "short_name": "BJM-WORKSHOP",
-  "description": "Job card digital, kehadiran staf, invois dan maklum balas pelanggan untuk bengkel body & paint.",
-  "lang": "ms",
+  "description": "Digital job cards, staff attendance, invoices and customer feedback for a body & paint workshop.",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
@@ -26,8 +26,8 @@
     }
   ],
   "shortcuts": [
-    { "name": "Job Card", "url": "./index.html#/kerja" },
-    { "name": "Kehadiran", "url": "./index.html#/kehadiran" },
-    { "name": "Invois", "url": "./index.html#/invois" }
+    { "name": "Job Card", "url": "./index.html#/work" },
+    { "name": "Attendance", "url": "./index.html#/attendance" },
+    { "name": "Invoice", "url": "./index.html#/invoice" }
   ]
 }

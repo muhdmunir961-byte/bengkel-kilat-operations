@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
   const S = global.Store, U = global.UI;
-  const VIEW_LABELS = { depan: 'Depan', belakang: 'Belakang', kiri: 'Sisi Kiri', kanan: 'Sisi Kanan', atas: 'Atas' };
+  const VIEW_LABELS = { depan: 'Front', belakang: 'Rear', kiri: 'Left side', kanan: 'Right side', atas: 'Top' };
   const INK = '#172033', FILL = '#F8FAFD', GLASS = '#DCE8F5';
 
   const wheel = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${INK}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.52}" fill="#E4EAF2" stroke="${INK}" stroke-width="2"/>`;
@@ -37,13 +37,13 @@
 
   function sceneImage(est, view) {
     const custom = est.customImages && est.customImages[view];
-    if (custom) return `<img class="dg-photo" src="${U.esc(custom)}" alt="Gambar kereta ${VIEW_LABELS[view]}" draggable="false">`;
-    return `<svg class="dg-svg" viewBox="0 0 400 240" role="img" aria-label="Lakaran kereta ${VIEW_LABELS[view]}">${CARS[view]()}</svg>`;
+    if (custom) return `<img class="dg-photo" src="${U.esc(custom)}" alt="Car photo, ${VIEW_LABELS[view]} view" draggable="false">`;
+    return `<svg class="dg-svg" viewBox="0 0 400 240" role="img" aria-label="Car drawing, ${VIEW_LABELS[view]} view">${CARS[view]()}</svg>`;
   }
 
   function pinHtml(est, pin, number, mode) {
     const done = Boolean(pin.part);
-    const label = done ? `${pin.part} \u2014 ${pin.damageType || 'rosak'}` : 'Belum berlabel';
+    const label = done ? `${pin.part} \u2014 ${pin.damageType || 'damaged'}` : 'Not labelled';
     return `<button type="button" class="dg-pin ${done ? 'is-done' : 'is-open'}" data-pin="${U.esc(pin.id)}" style="left:${pin.x}%;top:${pin.y}%" aria-label="Pin ${number}: ${U.esc(label)}" title="${U.esc(label)}"><span>${number}</span></button>`;
   }
 
@@ -63,9 +63,9 @@
       return `<button type="button" role="tab" class="dg-tab ${id === view ? 'is-active' : ''}" aria-selected="${id === view}" data-dg-view="${id}">${VIEW_LABELS[id]}${n ? `<b>${n}</b>` : ''}</button>`;
     }).join('');
     const hasCustom = Boolean(est.customImages && est.customImages[view]);
-    const tools = edit ? `<div class="dg-tools"><button type="button" class="btn btn-outline btn-sm" data-dg-upload>${U.icon('camera')} Upload gambar kereta</button>${hasCustom ? '<button type="button" class="btn btn-ghost btn-sm" data-dg-reset>Reset ke gambar default</button>' : ''}</div>` : '';
-    const hint = edit ? 'Tekan di atas gambar untuk letak pin. Seret pin untuk alih.' : 'Tekan pin untuk lihat butiran kerosakan.';
-    return `<div class="dg" data-mode="${mode}" data-est="${U.esc(est.id)}" data-view="${view}"><div class="dg-tabs" role="tablist" aria-label="Pandangan kereta">${tabs}</div>${tools}<div class="dg-board">${sceneHtml(est, view, mode)}</div><p class="dg-hint">${hint}</p><div class="dg-legend"><span><i class="dg-dot is-open"></i>Belum berlabel</span><span><i class="dg-dot is-done"></i>Sudah berlabel</span></div></div>`;
+    const tools = edit ? `<div class="dg-tools"><button type="button" class="btn btn-outline btn-sm" data-dg-upload>${U.icon('camera')} Upload car photo</button>${hasCustom ? '<button type="button" class="btn btn-ghost btn-sm" data-dg-reset>Reset to default drawing</button>' : ''}</div>` : '';
+    const hint = edit ? 'Tap the picture to drop a pin. Drag a pin to move it.' : 'Tap a pin to see the damage details.';
+    return `<div class="dg" data-mode="${mode}" data-est="${U.esc(est.id)}" data-view="${view}"><div class="dg-tabs" role="tablist" aria-label="Car views">${tabs}</div>${tools}<div class="dg-board">${sceneHtml(est, view, mode)}</div><p class="dg-hint">${hint}</p><div class="dg-legend"><span><i class="dg-dot is-open"></i>Not labelled</span><span><i class="dg-dot is-done"></i>Labelled</span></div></div>`;
   }
 
   /** Pointer logic: add pin on tap, drag existing pins. Safe to call once per render. */

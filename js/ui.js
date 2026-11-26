@@ -63,10 +63,10 @@
   }
 
   // ---------- formatting ----------
-  const MONTHS_MS = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
-  const MONTHS_SHORT = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogos', 'Sep', 'Okt', 'Nov', 'Dis'];
-  const DOW_MS = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
-  const DOW_SHORT = ['Ahd', 'Isn', 'Sel', 'Rab', 'Kha', 'Jum', 'Sab'];
+  const MONTHS_MS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const MONTHS_SHORT = ['Jan', 'Feb', 'March', 'Apr', 'May', 'June', 'Jul', 'August', 'Sep', 'Okt', 'Nov', 'Dis'];
+  const DOW_MS = ['Ahad', 'Mon', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sat'];
+  const DOW_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   function fmtDate(d, style) {
     const x = d instanceof Date ? d : new Date(d);
@@ -84,15 +84,15 @@
     const then = d instanceof Date ? d : new Date(d);
     const diff = Date.now() - then.getTime();
     const min = Math.round(diff / 60000);
-    if (min < 1) return 'baru sahaja';
+    if (min < 1) return 'new only';
     if (min < 60) return `${min} min lalu`;
     const hr = Math.round(min / 60);
-    if (hr < 24) return `${hr} jam lalu`;
+    if (hr < 24) return `${hr}h ago`;
     const d2 = Math.round(hr / 24);
     if (d2 === 1) return 'semalam';
-    if (d2 < 30) return `${d2} hari lalu`;
+    if (d2 < 30) return `${d2} days lalu`;
     const mo = Math.round(d2 / 30);
-    return `${mo} bulan lalu`;
+    return `${mo} month ago`;
   }
 
   function daysUntil(d) {
@@ -161,7 +161,7 @@
             <div class="sheet-title" id="sheet-title">${esc(opts.title || '')}</div>
             ${opts.sub ? `<div class="sheet-sub">${esc(opts.sub)}</div>` : ''}
           </div>
-          <button class="sheet-close" data-sheet-close aria-label="Tutup">${icon('x')}</button>
+          <button class="sheet-close" data-sheet-close aria-label="Close">${icon('x')}</button>
         </div>
         <div class="sheet-body">${opts.body || ''}</div>
         ${opts.foot ? `<div class="sheet-foot">${opts.foot}</div>` : ''}
@@ -203,7 +203,7 @@
       const fill = last && o.accentLast ? 'var(--primary)' : 'var(--border-strong)';
       return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" fill="${fill}"/><text x="${x + bw / 2}" y="${h - 8}" text-anchor="middle" font-size="11" font-family="'DM Sans',sans-serif" fill="var(--muted)">${esc(d.label)}</text><text x="${x + bw / 2}" y="${Math.max(11, y - 7)}" text-anchor="middle" font-size="10" opacity="${d.value ? 0.9 : 0}" font-family="'DM Sans',sans-serif" fill="var(--muted)">${d.value && opts && opts.short ? S.moneyShort(d.value).replace('RM ', '') : ''}</text>`;
     }).join('');
-    return `<div class="chart-wrap"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Carta hasil diterima enam bulan">${grid}${bars}</svg></div>`;
+    return `<div class="chart-wrap"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Revenue received, last six months">${grid}${bars}</svg></div>`;
   }
 
   function donut(segments, opts) {
@@ -266,14 +266,14 @@
   function statusBadge(status) {
     if (status === 'paid') return '<span class="badge badge-ok"><i class="bdot"></i>Berbayar</span>';
     if (status === 'partial') return '<span class="badge badge-warn"><i class="bdot"></i>Sebahagian</span>';
-    return '<span class="badge badge-bad"><i class="bdot"></i>Belum bayar</span>';
+    return '<span class="badge badge-bad"><i class="bdot"></i>Unpaid</span>';
   }
 
   function stageBadge(job) {
     const stage = S.stageInfo(job.stage);
     const overdue = S.isOverdue(job);
-    if (job.closedAt) return '<span class="badge badge-neutral"><i class="bdot"></i>Selesai</span>';
-    if (overdue) return '<span class="badge badge-bad"><i class="bdot"></i>Lewat</span>';
+    if (job.closedAt) return '<span class="badge badge-neutral"><i class="bdot"></i>Done</span>';
+    if (overdue) return '<span class="badge badge-bad"><i class="bdot"></i>Overdue</span>';
     return `<span class="badge badge-accent"><i class="bdot"></i>${esc(stage.short)}</span>`;
   }
 

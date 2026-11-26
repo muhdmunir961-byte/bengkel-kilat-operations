@@ -88,14 +88,14 @@
   function fmt(value) { return value ? U.fmtDate(value, 'long') : ''; }
   function syncDate(input) {
     const trigger = input._trigger; if (!trigger) return;
-    trigger.querySelector('.ui-label').textContent = fmt(input.value) || 'Pilih tarikh';
+    trigger.querySelector('.ui-label').textContent = fmt(input.value) || 'Select date';
     trigger.classList.toggle('is-empty', !input.value);
   }
   function calendarHtml(year, month, selected) {
     const first = new Date(year, month, 1), start = new Date(first); start.setDate(1 - first.getDay());
     const today = iso(new Date());
     const cells = Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); const key = iso(d); return `<button type="button" class="cal-day ${d.getMonth() !== month ? 'is-out' : ''} ${key === today ? 'is-today' : ''} ${key === selected ? 'is-selected' : ''}" data-date="${key}" aria-label="${html(U.fmtDate(d, 'long'))}">${d.getDate()}</button>`; }).join('');
-    return `<div class="cal-head"><button type="button" class="cal-nav" data-nav="-1" aria-label="Bulan sebelum">${U.icon('chevronL')}</button><strong>${U.MONTHS_MS[month]} ${year}</strong><button type="button" class="cal-nav" data-nav="1" aria-label="Bulan seterusnya">${U.icon('chevronR')}</button></div><div class="cal-grid">${U.DOW_SHORT.map((d) => `<span class="cal-dow">${d}</span>`).join('')}${cells}</div><div class="cal-foot"><button type="button" class="btn btn-ghost btn-sm" data-today>Hari ini</button><button type="button" class="btn btn-ghost btn-sm" data-clear>Kosongkan</button></div>`;
+    return `<div class="cal-head"><button type="button" class="cal-nav" data-nav="-1" aria-label="Previous month">${U.icon('chevronL')}</button><strong>${U.MONTHS_MS[month]} ${year}</strong><button type="button" class="cal-nav" data-nav="1" aria-label="Next month">${U.icon('chevronR')}</button></div><div class="cal-grid">${U.DOW_SHORT.map((d) => `<span class="cal-dow">${d}</span>`).join('')}${cells}</div><div class="cal-foot"><button type="button" class="btn btn-ghost btn-sm" data-today>Today</button><button type="button" class="btn btn-ghost btn-sm" data-clear>Clear</button></div>`;
   }
   function openDate(input) {
     const trigger = input._trigger;
@@ -134,7 +134,7 @@
     [...form.elements].forEach((el) => {
       if (!el.name || el.disabled || typeof el.checkValidity !== 'function' || el.checkValidity()) return;
       const holder = el.closest('.field') || el.parentElement, v = el.validity || {};
-      const message = v.valueMissing ? 'Ruang ini wajib diisi' : (v.rangeUnderflow || v.rangeOverflow) ? 'Nilai di luar julat yang dibenarkan' : 'Nilai tidak sah';
+      const message = v.valueMissing ? 'This field is required' : (v.rangeUnderflow || v.rangeOverflow) ? 'Value is outside the allowed range' : 'Invalid value';
       el.classList.add('is-invalid'); if (el._trigger) el._trigger.classList.add('is-invalid');
       const note = document.createElement('div'); note.className = 'field-error'; note.setAttribute('role', 'alert'); note.textContent = message;
       holder.appendChild(note);
