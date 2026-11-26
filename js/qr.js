@@ -269,7 +269,7 @@
       account += tlv('02', String(opts.proxy).replace(/\D/g, '') || String(opts.proxy));
       out += tlv('26', account);
     }
-    out += tlv('52', '5812');                                    // merchant category: repair services
+    out += tlv('52', '7538');                                    // merchant category: automotive service shops
     out += tlv('53', '458');                                     // MYR
     if (amount > 0) out += tlv('54', amount);
     out += tlv('58', 'MY');
