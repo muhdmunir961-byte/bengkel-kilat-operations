@@ -80,7 +80,7 @@
         const pad = el.querySelector('#sig-pad');
         if (action === 'sig-clear') { clearPad(pad); return; }
         if (action === 'sig-upload') { pickImage(1000, (url) => { drawImage(pad, url); }); return; }
-        if (action === 'sig-save') { if (!pad._inked) { U.toast('Tandatangan masih kosong', 'warn'); return; } S.setEstimateSignature(est.id, who, pad.toDataURL('image/png')); U.closeSheet(); ctx.rerender(); U.toast('Tandatangan disimpan', 'ok'); }
+        if (action === 'sig-save') { if (!pad._inked) { U.toast('Tandatangan masih kosong', 'warn'); return; } S.setEstimateSignature(est.id, who, trimSignature(pad)); U.closeSheet(); ctx.rerender(); U.toast('Tandatangan disimpan', 'ok'); }
       }
     });
   }
@@ -95,6 +95,19 @@
     canvas.addEventListener('pointerdown', (e) => { drawing = true; const [x, y] = at(e); c.beginPath(); c.moveTo(x, y); c.lineTo(x + .1, y + .1); c.stroke(); canvas._inked = true; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } e.preventDefault(); });
     canvas.addEventListener('pointermove', (e) => { if (!drawing) return; const [x, y] = at(e); c.lineTo(x, y); c.stroke(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => canvas.addEventListener(n, () => { drawing = false; }));
+  }
+  /* Crop to the ink and cap the size, so a stored signature never overflows its box or bloats localStorage. */
+  function trimSignature(canvas) {
+    const w = canvas.width, h = canvas.height, g = canvas.getContext('2d');
+    let data; try { data = g.getImageData(0, 0, w, h).data; } catch (e) { return canvas.toDataURL('image/png'); }
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return canvas.toDataURL('image/png');
+    const m = 6; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(w - 1, x1 + m); y1 = Math.min(h - 1, y1 + m);
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, k = Math.min(1, 420 / cw, 160 / ch);
+    const out = document.createElement('canvas'); out.width = Math.max(1, Math.round(cw * k)); out.height = Math.max(1, Math.round(ch * k));
+    out.getContext('2d').drawImage(canvas, x0, y0, cw, ch, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
   }
   function clearPad(canvas) { const c = canvas.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.restore(); canvas._inked = false; }
   function drawImage(canvas, url) {
@@ -125,12 +138,12 @@
   /* ---------- sheets for new estimate / manual item / reject ---------- */
   function openNewEstimate() {
     const body = '<form class="form-grid" id="est-form" novalidate><div class="field"><label class="label" for="ne-name">Nama pelanggan</label><input class="input" id="ne-name" name="customer" required></div><div class="field-row"><div class="field"><label class="label" for="ne-plate">No. plat</label><input class="input mono" id="ne-plate" name="plate" required autocapitalize="characters"></div><div class="field"><label class="label" for="ne-phone">Telefon</label><input class="input" id="ne-phone" name="phone" inputmode="tel"></div></div><div class="field-row"><div class="field"><label class="label" for="ne-make">Jenama</label><input class="input" id="ne-make" name="make" required></div><div class="field"><label class="label" for="ne-model">Model</label><input class="input" id="ne-model" name="model" required></div></div><div class="field"><label class="label" for="ne-colour">Warna</label><input class="input" id="ne-colour" name="colour"></div></form>';
-    U.sheet({ title: 'Buat anggaran baru', sub: 'Maklumat asas kenderaan. Kerosakan ditanda pada diagram.', body, foot: '<button class="btn btn-ghost" data-sheet-close>Batal</button><button class="btn btn-primary" data-act="create-est">Buat anggaran</button>', onAct(action, data, el) { if (action !== 'create-est') return; const form = el.querySelector('#est-form'); if (!form.reportValidity()) return; const est = S.createEstimate(Object.fromEntries(new FormData(form).entries())); U.closeSheet(); ctx.route('#/anggaran/' + est.id); U.toast(`${est.id} dibuka sebagai draf`, 'ok'); } });
+    U.sheet({ title: 'Buat anggaran baru', sub: 'Maklumat asas kenderaan. Kerosakan ditanda pada diagram.', body, foot: '<button class="btn btn-ghost" data-sheet-close>Batal</button><button class="btn btn-primary" data-act="create-est">Buat anggaran</button>', onAct(action, data, el) { if (action !== 'create-est') return; const form = el.querySelector('#est-form'); if (!global.Controls.validate(form)) return; const est = S.createEstimate(Object.fromEntries(new FormData(form).entries())); U.closeSheet(); ctx.route('#/anggaran/' + est.id); U.toast(`${est.id} dibuka sebagai draf`, 'ok'); } });
   }
   function openManualItem(estId) {
     const cats = Object.entries(S.EST_CATEGORIES).map(([id, c]) => `<option value="${id}">${esc(c.label)}</option>`).join('');
     const body = `<form class="form-grid" id="mi-form" novalidate><div class="field"><label class="label" for="mi-desc">Perihal</label><input class="input" id="mi-desc" name="desc" required></div><div class="field"><label class="label" for="mi-cat">Kategori</label><select class="select" id="mi-cat" name="category">${cats}</select></div><div class="field-row"><div class="field"><label class="label" for="mi-qty">Kuantiti</label><input class="input mono" id="mi-qty" name="qty" type="number" min="1" value="1"></div><div class="field"><label class="label" for="mi-price">Harga seunit (RM)</label><input class="input mono" id="mi-price" name="price" type="number" min="0" step="0.01" required></div></div><div class="field-row"><div class="field"><label class="label" for="mi-damage">Jenis rosak</label><input class="input" id="mi-damage" name="damageType"></div><div class="field"><label class="label" for="mi-work">Kerja</label><input class="input" id="mi-work" name="workType"></div></div></form>`;
-    U.sheet({ title: 'Tambah item manual', body, foot: '<button class="btn btn-ghost" data-sheet-close>Batal</button><button class="btn btn-primary" data-act="save-mi">Tambah item</button>', onAct(action, data, el) { if (action !== 'save-mi') return; const form = el.querySelector('#mi-form'); if (!form.reportValidity()) return; S.addEstimateItem(estId, Object.fromEntries(new FormData(form).entries())); U.closeSheet(); ctx.rerender(); U.toast('Item ditambah', 'ok'); } });
+    U.sheet({ title: 'Tambah item manual', body, foot: '<button class="btn btn-ghost" data-sheet-close>Batal</button><button class="btn btn-primary" data-act="save-mi">Tambah item</button>', onAct(action, data, el) { if (action !== 'save-mi') return; const form = el.querySelector('#mi-form'); if (!global.Controls.validate(form)) return; S.addEstimateItem(estId, Object.fromEntries(new FormData(form).entries())); U.closeSheet(); ctx.rerender(); U.toast('Item ditambah', 'ok'); } });
   }
   function confirm(opts) {
     U.sheet({ title: opts.title, sub: opts.sub || '', body: `<div class="confirm-layout"><span class="confirm-icon ${opts.danger ? 'is-danger' : ''}">${U.icon(opts.danger ? 'alert' : 'checkCircle')}</span><div><strong class="small">${esc(opts.message)}</strong><p class="small muted mt-2">${esc(opts.detail || '')}</p>${opts.field ? '<textarea class="textarea mt-3" id="confirm-extra" placeholder="' + esc(opts.field) + '"></textarea>' : ''}</div></div>`, foot: `<button class="btn btn-ghost" data-sheet-close>Batal</button><button class="btn ${opts.danger ? 'btn-danger' : 'btn-primary'}" data-act="ok">${esc(opts.confirm)}</button>`, onAct(action, data, el) { if (action !== 'ok') return; const extra = el.querySelector('#confirm-extra'); U.closeSheet(); opts.onConfirm(extra ? extra.value : ''); } });
