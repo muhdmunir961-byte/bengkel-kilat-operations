@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
   const S = global.Store, U = global.UI, V = global.Views;
-  const APP_VERSION = '2026.1';
+  const APP_VERSION = '2026.2';
   const state = { route: '', search: '', invSearch: '', jobFilter: null, jobStage: null, jobView: 'board', detailTab: 'details', history: false, invFilter: null, settingsTab: 'general', lastRoute: '#/', loginRole: 'owner' };
   let renderTimer = null, deferredInstall = null, searchTimer = null;
 
@@ -218,7 +218,7 @@
   }
   function openWorkshopSheet() {
     const workshop = S.get().workshop;
-    const body = `<form class="form-grid" id="workshop-form"><div class="field"><label class="label">Nama bengkel</label><input class="input" name="name" value="${U.esc(workshop.name)}" required></div><div class="field"><label class="label">Tagline</label><input class="input" name="tagline" value="${U.esc(workshop.tagline)}"></div><div class="field"><label class="label">Alamat</label><textarea class="textarea" name="address">${U.esc(workshop.address)}</textarea></div><div class="field-row"><div class="field"><label class="label">Telefon</label><input class="input" name="phone" value="${U.esc(workshop.phone)}"></div><div class="field"><label class="label">Email</label><input class="input" name="email" value="${U.esc(workshop.email)}"></div></div><div class="field-row"><div class="field"><label class="label">Nama akaun DuitNow</label><input class="input" name="duitnowName" value="${U.esc(workshop.duitnowName || '')}" placeholder="Nama seperti di bank"></div><div class="field"><label class="label">ID DuitNow (telefon / no. pendaftaran)</label><input class="input mono" name="duitnowId" value="${U.esc(workshop.duitnowId || '')}" placeholder="0123456789"></div></div><div class="field"><label class="label">Bandar untuk QR</label><input class="input" name="city" value="${U.esc(workshop.city || 'Puchong')}"></div><p class="small muted">ID ini dimasukkan ke dalam QR bayaran setiap invois. Tanpa ID, QR hanya pratonton dan tidak boleh menerima bayaran.</p></form>`;
+    const body = `<form class="form-grid" id="workshop-form"><div class="field"><label class="label">Nama bengkel</label><input class="input" name="name" value="${U.esc(workshop.name)}" required></div><div class="field"><label class="label">Tagline</label><input class="input" name="tagline" value="${U.esc(workshop.tagline)}"></div><div class="field"><label class="label">Alamat</label><textarea class="textarea" name="address">${U.esc(workshop.address)}</textarea></div><div class="field-row"><div class="field"><label class="label">Telefon</label><input class="input" name="phone" value="${U.esc(workshop.phone)}"></div><div class="field"><label class="label">Email</label><input class="input" name="email" value="${U.esc(workshop.email)}"></div></div><div class="field-row"><div class="field"><label class="label">Nama akaun DuitNow</label><input class="input" name="duitnowName" value="${U.esc(workshop.duitnowName || '')}" placeholder="Nama seperti di bank"></div><div class="field"><label class="label">ID DuitNow (telefon / no. pendaftaran)</label><input class="input mono" name="duitnowId" value="${U.esc(workshop.duitnowId || '')}" placeholder="Contoh: 9988000652588"></div><div class="field"><label class="label">Jenis ID</label><select class="select" name="duitnowType"><option value="03" ${workshop.duitnowType === '03' ? 'selected' : ''}>No. pendaftaran perniagaan</option><option value="02" ${workshop.duitnowType === '02' ? 'selected' : ''}>Nombor telefon</option><option value="01" ${workshop.duitnowType === '01' ? 'selected' : ''}>Nombor kad pengenalan</option></select></div></div><div class="field"><label class="label">Bandar untuk QR</label><input class="input" name="city" value="${U.esc(workshop.city || 'Puchong')}"></div><p class="small muted">ID ini dimasukkan ke dalam QR bayaran setiap invois. Tanpa ID, QR hanya pratonton dan tidak boleh menerima bayaran.</p></form>`;
     U.sheet({ title: 'Profil bengkel', body, foot: '<button class="btn btn-ghost" data-sheet-close>Batal</button><button class="btn btn-primary" data-act="save-workshop">Simpan</button>', onAct(action, data, element) { if (action !== 'save-workshop') return; S.updateWorkshop(Object.fromEntries(new FormData(element.querySelector('#workshop-form')).entries())); U.closeSheet(); rerender(); U.toast('Profil bengkel dikemas kini', 'ok'); } });
   }
   function openStaffSheet(staffId) {
@@ -310,6 +310,7 @@
       case 'feedback-export': exportCsv(); U.toast('CSV maklum balas dimuat turun', 'ok'); break;
       case 'leave-feedback': openFeedbackSheet(id); break;
       case 'edit-workshop': openWorkshopSheet(); break;
+      case 'duitnow-qr': global.Payments.openIdQR(); break;
       case 'theme': themeSheet(); break;
       case 'notifications': S.setSetting('notifications', !S.get().settings.notifications); rerender(); U.toast(S.get().settings.notifications ? 'Notifikasi dihidupkan' : 'Notifikasi dimatikan', 'ok'); break;
       case 'show-notifications': openNotifications(); break;

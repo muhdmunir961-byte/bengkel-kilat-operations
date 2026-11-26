@@ -1000,3 +1000,5 @@ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px var(--surface) inset; -w
 .paper-table td { max-width: 220px; }
 .paper-table td > .ui-trigger { margin-top: 2px; }
 .paper-table .cell-input { min-width: 0; }
+.pay-card-id { display: inline-block; margin-top: 2px; font-family: var(--mono); font-size: 10px; color: #6B7280; }
+.pay-payload { display: block; max-height: 96px; overflow: auto; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-subtle); font-family: var(--mono); font-size: 11px; line-height: 1.5; word-break: break-all; -webkit-user-select: all; user-select: all; }

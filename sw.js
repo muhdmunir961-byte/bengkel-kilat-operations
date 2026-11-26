@@ -1,10 +1,10 @@
 /* App shell is network-first: an installed PWA must not pin an old UI. */
-const CACHE = 'bjm-workshop-2026.1';
+const CACHE = 'bjm-workshop-2026.2';
 const ASSETS = [
   './', './index.html',
-  './css/styles.css?v=2026.1',
-  './js/store.js?v=2026.1', './js/photos.js?v=2026.1', './js/ui.js?v=2026.1', './js/controls.js?v=2026.1', './js/views.js?v=2026.1', './js/diagram.js?v=2026.1', './js/estimates.js?v=2026.1', './js/estimates-ui.js?v=2026.1', './js/qr.js?v=2026.1', './js/payments.js?v=2026.1', './js/app.js?v=2026.1',
-  './manifest.webmanifest?v=2026.1', './icons/icon.svg', './icons/bjm-logo.jpg'
+  './css/styles.css?v=2026.2',
+  './js/store.js?v=2026.2', './js/photos.js?v=2026.2', './js/ui.js?v=2026.2', './js/controls.js?v=2026.2', './js/views.js?v=2026.2', './js/diagram.js?v=2026.2', './js/estimates.js?v=2026.2', './js/estimates-ui.js?v=2026.2', './js/qr.js?v=2026.2', './js/payments.js?v=2026.2', './js/app.js?v=2026.2',
+  './manifest.webmanifest?v=2026.2', './icons/icon.svg', './icons/bjm-logo.jpg'
 ];
 
 self.addEventListener('install', (event) => {

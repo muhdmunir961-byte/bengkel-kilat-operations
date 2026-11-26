@@ -9,7 +9,10 @@
 
   function payee() {
     const w = S.get().workshop;
-    return { name: w.duitnowName || w.name || 'BJM-WORKSHOP', city: w.city || 'Puchong', proxy: (w.duitnowId || '').replace(/\s+/g, ''), proxyType: /^\d+$/.test((w.duitnowId || '').replace(/\D/g, '')) && /^\d+$/.test((w.duitnowId || '').replace(/\s+/g, '')) ? '02' : '03' };
+    const proxy = String(w.duitnowId || '').replace(/\s+/g, '');
+    /* 02 = mobile number, 03 = business registration, 01 = identity card. */
+    const guess = /^0\d{9,10}$/.test(proxy) ? '02' : '03';
+    return { name: w.duitnowName || w.name || 'BJM-WORKSHOP', city: w.city || 'Puchong', proxy, proxyType: w.duitnowType || guess };
   }
   function payloadFor(invoice) {
     const p = payee();
@@ -25,7 +28,7 @@
       <div class="pay-card-qr">${svg}</div>
       <div class="pay-card-name">${esc(p.name.toUpperCase())}</div>
       <div class="pay-card-note">${configured() ? 'Malaysia National QR \u00b7 EMVCo' : 'Pratonton \u00b7 ID DuitNow belum ditetapkan'}</div>
-      <div class="pay-card-foot"><span>${esc(invoice.no)}</span><strong>${S.money(balance)}</strong></div>
+      <div class="pay-card-foot"><span>${esc(invoice.no)}${p.proxy ? `<small class="pay-card-id">ID ${esc(p.proxy)}</small>` : ''}</span><strong>${S.money(balance)}</strong></div>
     </div>`;
   }
 
@@ -68,11 +71,12 @@
     const w = S.get().workshop, balance = S.invoiceBalance(invoice);
     U.sheet({
       title: 'QR bayaran', sub: `${invoice.no} \u00b7 ${S.money(balance)}`,
-      body: `<div class="pay-show">${qrCard(invoice)}<div class="pay-show-meta"><div><span class="label">Bayar kepada</span><strong>${esc(payee().name)}</strong></div><div><span class="label">Jumlah</span><strong>${S.money(balance)}</strong></div><div><span class="label">Rujukan</span><strong class="mono">${esc(invoice.no)}</strong></div></div><p class="small muted">Buka aplikasi bank atau e-wallet, pilih DuitNow QR dan imbas kod ini. Selepas bayar, tekan \u201cSaya sudah bayar\u201d dan bengkel akan sahkan.</p>${!configured() ? `<p class="small text-warn">ID DuitNow bengkel belum ditetapkan, jadi kod ini belum boleh menerima bayaran sebenar. Tetapkan di Settings \u2192 Workshop profile (${esc(w.name)}).</p>` : ''}</div>`,
+      body: `<div class="pay-show">${qrCard(invoice)}<div class="pay-show-meta"><div><span class="label">Bayar kepada</span><strong>${esc(payee().name)}</strong></div><div><span class="label">Jumlah</span><strong>${S.money(balance)}</strong></div><div><span class="label">Rujukan</span><strong class="mono">${esc(invoice.no)}</strong></div></div><p class="small muted">Buka aplikasi bank atau e-wallet, pilih DuitNow QR dan imbas kod ini. Selepas bayar, tekan \u201cSaya sudah bayar\u201d dan bengkel akan sahkan.</p><div class="field mt-3"><span class="label">String dalam QR (EMVCo)</span><code class="pay-payload" id="pay-payload">${esc(payloadFor(invoice))}</code><button type="button" class="btn btn-ghost btn-sm mt-2" data-act="qr-copy">Salin string</button></div>${!configured() ? `<p class="small text-warn">ID DuitNow bengkel belum ditetapkan, jadi kod ini belum boleh menerima bayaran sebenar. Tetapkan di Settings \u2192 Workshop profile (${esc(w.name)}).</p>` : ''}</div>`,
       foot: `<button class="btn btn-ghost" data-sheet-close>Tutup</button><button class="btn btn-outline" data-act="qr-download">Muat turun QR</button><button class="btn btn-primary" data-act="qr-send">Kongsi</button>`,
       onAct(action) {
         if (action === 'qr-download') downloadQR(invoice);
         if (action === 'qr-send') shareQR(invoice);
+        if (action === 'qr-copy') copyText(payloadFor(invoice), 'String QR disalin');
       }
     });
   }
@@ -81,6 +85,26 @@
     const w = S.get().workshop, balance = S.invoiceBalance(invoice);
     return `${w.name}\n${invoice.no}\nJumlah perlu dibayar: ${S.money(balance)}\nBuka QR bayaran: ${global.location.origin}${global.location.pathname}#/invois/${invoice.id}\nSelepas bayar, tekan "Saya sudah bayar" supaya bengkel boleh sahkan.`;
   }
+  function copyText(text, okMessage) {
+    if (global.navigator && navigator.clipboard) { navigator.clipboard.writeText(text).then(() => U.toast(okMessage || 'Disalin', 'ok')).catch(() => U.toast('Tidak dapat salin', 'warn')); return; }
+    U.toast('Pelayar tidak menyokong salin', 'warn');
+  }
+
+  /** Plain QR of just the DuitNow ID string (shareable ID, carries no amount). */
+  function openIdQR() {
+    const p = payee();
+    if (!p.proxy) { U.toast('Tetapkan ID DuitNow dahulu', 'warn'); return; }
+    const card = '<div class="pay-show"><div class="pay-card"><div class="pay-card-top"><span class="pay-card-kicker">ID DuitNow</span><strong class="pay-card-brand">' + esc(p.name) + '</strong></div><div class="pay-card-qr">' + QR.svg(p.proxy, { scale: 4, quiet: 4, dark: '#12161C', label: 'ID DuitNow' }) + '</div><div class="pay-card-name">' + esc(p.proxy) + '</div><div class="pay-card-note">Kod ini hanya mengandungi ID, bukan jumlah</div></div><div class="field mt-3"><span class="label">String dalam QR</span><code class="pay-payload">' + esc(p.proxy) + '</code></div><p class="small muted">Untuk menerima bayaran invois, guna QR pada invois kerana ia membawa jumlah, rujukan dan nama penerima.</p></div>';
+    U.sheet({
+      title: 'QR ID DuitNow', sub: p.name + ' \u00b7 ' + p.proxy, body: card,
+      foot: '<button class="btn btn-ghost" data-sheet-close>Tutup</button><button class="btn btn-outline" data-act="copy-id">Salin ID</button><button class="btn btn-primary" data-act="share-id">Kongsi</button>',
+      onAct(action) {
+        if (action === 'copy-id') copyText(p.proxy, 'ID DuitNow disalin');
+        if (action === 'share-id') { if (global.navigator && navigator.share) navigator.share({ title: 'DuitNow ' + p.name, text: p.proxy }).catch(() => {}); else copyText(p.proxy, 'ID DuitNow disalin'); }
+      }
+    });
+  }
+
   function shareQR(invoice) {
     const text = shareText(invoice);
     if (global.navigator && navigator.share) { navigator.share({ title: invoice.no, text }).catch(() => {}); return; }
@@ -154,5 +178,5 @@
     }
   }
 
-  global.Payments = { panel, qrCard, payloadFor, configured, handleAction, openShowQR, shareQR, downloadQR, payee, shareText };
+  global.Payments = { panel, qrCard, payloadFor, configured, handleAction, openShowQR, openIdQR, shareQR, downloadQR, payee, shareText, copyText };
 })(window);

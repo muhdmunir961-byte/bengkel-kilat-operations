@@ -271,7 +271,7 @@
         sst: 'W10-1808-32000184',
         bank: 'Maybank 5140 8822 3311',
         hours: 'Isnin–Sabtu · 8:30 pagi – 6:00 petang',
-        duitnowName: '', duitnowId: '', city: 'Puchong'
+        duitnowName: 'Muhammad Hafiz Bin Hasim', duitnowId: '9988000652588', duitnowType: '03', city: 'Puchong'
       },
       staff,
       jobs,
@@ -294,7 +294,7 @@
       workshop: {
         name: 'BJM-WORKSHOP', tagline: 'Body & Paint Specialist',
         address: 'Lot 12, Jalan Perindustrian 4, 47100 Puchong, Selangor', phone: '03-8065 4412',
-        email: '', sst: '', bank: '', hours: '', duitnowName: '', duitnowId: '', city: 'Puchong'
+        email: '', sst: '', bank: '', hours: '', duitnowName: 'Muhammad Hafiz Bin Hasim', duitnowId: '9988000652588', duitnowType: '03', city: 'Puchong'
       },
       staff: [{ id: 'st_owner', name: 'Pemilik', role: 'owner', phone: '', rate: 0, skills: [], active: true, initials: 'P' }],
       jobs: [], invoices: [], attendance: [], feedback: [], photos: [], estimates: [],
@@ -368,6 +368,12 @@
     if (data.workshop && /^(Bengkel Kilat|BJM WORKSHOP)$/.test(data.workshop.name)) data.workshop.name = 'BJM-WORKSHOP';
     if (!Array.isArray(data.estimates)) data.estimates = seedEstimates();
     if (!Array.isArray(settings.customParts)) settings.customParts = [];
+    if (Number(settings.qrIdVersion || 0) < 1) {
+      if (data.workshop && !String(data.workshop.duitnowId || '').trim()) data.workshop.duitnowId = '9988000652588';
+      if (data.workshop && !String(data.workshop.duitnowName || '').trim()) data.workshop.duitnowName = 'Muhammad Hafiz Bin Hasim';
+      if (data.workshop && !data.workshop.duitnowType) data.workshop.duitnowType = '03';
+      settings.qrIdVersion = 1;
+    }
     if (!data.session) data.session = { staffId: 'st_owner', role: 'owner', customerJobId: (data.jobs[4] || data.jobs[0] || {}).id };
     if (typeof data.session.authenticated !== 'boolean') data.session.authenticated = false;
     settings.version = SETTINGS_VERSION;
